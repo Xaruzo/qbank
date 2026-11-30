@@ -211,14 +211,14 @@ export default function QuestionList({
   }, [sortOpen]);
 
   return (
-    <section className="space-y-4" ref={copyAreaRef} id="qb-question-feed">
+    <section className="space-y-3 sm:space-y-4" ref={copyAreaRef} id="qb-question-feed">
       {/* Compact Recently Checked / Opened Quick-Jump Strip */}
       {recentStripItems.length > 0 && (
         <div
-          className="rounded-2xl border border-qb-border bg-qb-surface overflow-hidden"
+          className="rounded-xl sm:rounded-2xl border border-qb-border bg-qb-surface overflow-hidden"
           aria-label="Recently checked questions"
         >
-          <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 sm:px-4">
+          <div className="flex items-center justify-between gap-2 px-3 py-2 sm:px-4 sm:py-2.5">
             <button
               type="button"
               onClick={toggleRecentCollapsed}
@@ -226,7 +226,7 @@ export default function QuestionList({
               className="flex items-center gap-2 min-w-0 text-left cursor-pointer group"
             >
               <History size={14} className="shrink-0 text-amber-400 light:text-amber-600" aria-hidden="true" />
-              <span className="text-xs font-bold uppercase tracking-[0.07em] text-qb-heading">
+              <span className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.07em] text-qb-heading">
                 Recently Checked
               </span>
               <span className="text-xs font-semibold text-qb-muted tabular-nums">
@@ -254,7 +254,7 @@ export default function QuestionList({
           </div>
 
           {!recentCollapsed && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5 px-3.5 pb-3.5 sm:px-4">
+            <div className="flex gap-2 overflow-x-auto qb-no-scrollbar px-3 pb-3 sm:grid sm:grid-cols-2 xl:grid-cols-4 sm:gap-2.5 sm:px-4 sm:pb-3.5 sm:overflow-visible">
               {recentStripItems.map((item) => {
                 const statusLabel =
                   item.result === "correct"
@@ -274,7 +274,7 @@ export default function QuestionList({
                     key={item.question.id}
                     type="button"
                     onClick={() => onSelect(item.question.id)}
-                    className="group flex flex-col justify-between gap-1.5 rounded-xl border border-qb-border bg-qb-input/65 px-3 py-2.5 text-left transition-colors hover:border-amber-500/45 hover:bg-qb-surface-hover cursor-pointer"
+                    className="group min-w-[215px] max-w-[245px] shrink-0 sm:min-w-0 sm:max-w-none flex flex-col justify-between gap-1.5 rounded-xl border border-qb-border bg-qb-input/65 px-3 py-2.5 text-left transition-colors hover:border-amber-500/45 hover:bg-qb-surface-hover cursor-pointer"
                   >
                     <div className="flex items-center justify-between gap-2 text-[11px] leading-none">
                       <span
@@ -316,14 +316,14 @@ export default function QuestionList({
       {/* Structured Question Feed Header Toolbar */}
       <div
         ref={metaBarRef}
-        className="grid grid-cols-[minmax(0,1fr)_auto] sm:flex sm:flex-row sm:items-center sm:justify-between items-center gap-x-3 gap-y-2.5 rounded-2xl border border-qb-border bg-qb-surface px-3.5 py-3 sm:px-4 sm:py-3.5"
+        className="grid grid-cols-[minmax(0,1fr)_auto] sm:flex sm:flex-row sm:items-center sm:justify-between items-center gap-x-2.5 gap-y-2 sm:gap-3 rounded-xl sm:rounded-2xl border border-qb-border bg-qb-surface px-3 py-2.5 sm:px-4 sm:py-3.5"
       >
         <div className="col-start-1 row-start-1 flex flex-col sm:flex-row sm:flex-wrap sm:items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
-          <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-qb-accent">
+          <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-[0.08em] text-qb-accent">
             Question Feed
           </span>
           <span className="hidden sm:inline text-qb-muted" aria-hidden="true">·</span>
-          <span className="text-sm font-semibold text-qb-heading tabular-nums truncate">
+          <span className="text-[13px] sm:text-sm font-semibold text-qb-heading tabular-nums truncate">
             {visibleCount < questions.length
               ? `${visibleCount} of ${questions.length} shown`
               : `${questions.length} ${questions.length === 1 ? "item" : "items"} shown`}
@@ -436,16 +436,17 @@ export default function QuestionList({
 
       {/* Compact Study Notes & Visual Diagrams Callout */}
       {onNavigateToTips && questions.length > 0 && (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-amber-500/25 light:border-amber-600/25 bg-amber-500/[0.06] light:bg-amber-50/75 px-4 py-3.5">
-          <div className="flex items-start sm:items-center gap-3 min-w-0">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/15 text-amber-400 light:border-amber-600/25 light:text-amber-700">
-              <Lightbulb size={18} aria-hidden="true" />
+        <div className="flex flex-row items-center justify-between gap-2.5 sm:gap-3 rounded-xl sm:rounded-2xl border border-amber-500/25 light:border-amber-600/25 bg-amber-500/[0.06] light:bg-amber-50/75 px-3 py-2.5 sm:px-4 sm:py-3.5">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <span className="inline-flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-lg sm:rounded-xl border border-amber-500/30 bg-amber-500/15 text-amber-400 light:border-amber-600/25 light:text-amber-700">
+              <Lightbulb size={16} aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <h3 className="text-sm font-bold text-qb-heading leading-snug">
-                Create Study Notes & Visual Diagrams
+              <h3 className="text-[13px] sm:text-sm font-bold text-qb-heading leading-snug truncate">
+                <span className="sm:hidden">Study Tips &amp; Diagrams</span>
+                <span className="hidden sm:inline">Create Study Notes &amp; Visual Diagrams</span>
               </h3>
-              <p className="mt-0.5 text-xs text-qb-mid leading-relaxed">
+              <p className="hidden sm:block mt-0.5 text-xs text-qb-mid leading-relaxed">
                 Organize formulas, shortcuts, and step-by-step visual solutions across every question.
               </p>
             </div>
@@ -453,9 +454,9 @@ export default function QuestionList({
           <button
             type="button"
             onClick={onNavigateToTips}
-            className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500 px-3.5 text-xs font-bold text-[#070c18] transition-colors hover:bg-amber-400 cursor-pointer"
+            className="inline-flex h-8 sm:h-9 shrink-0 items-center justify-center gap-1.5 sm:gap-2 rounded-lg sm:rounded-xl border border-amber-500/40 bg-amber-500 px-2.5 sm:px-3.5 text-xs font-bold text-[#070c18] transition-colors hover:bg-amber-400 cursor-pointer whitespace-nowrap"
           >
-            <BookOpen size={14} aria-hidden="true" />
+            <BookOpen size={13} aria-hidden="true" />
             <span>Open Tips</span>
           </button>
         </div>
@@ -466,7 +467,7 @@ export default function QuestionList({
         className={
           questions.length === 0
             ? "block"
-            : "grid grid-cols-1 lg:grid-cols-2 gap-3.5"
+            : "grid grid-cols-1 lg:grid-cols-2 gap-2.5 sm:gap-3.5"
         }
         id="qb-question-cards"
       >
@@ -501,14 +502,14 @@ export default function QuestionList({
                     onSelect(q.id);
                   }
                 }}
-                className={`group relative flex flex-col justify-between gap-3 overflow-hidden rounded-2xl border p-4 sm:p-5 text-left transition-all duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/50 ${
+                className={`group relative flex flex-col justify-between gap-2 sm:gap-3 overflow-hidden rounded-xl sm:rounded-2xl border p-3 sm:p-5 text-left transition-all duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/50 ${
                   q.favorite
                     ? "border-amber-500/45 bg-qb-surface hover:border-amber-500/70 hover:bg-qb-surface-hover light:border-amber-600/45"
                     : "border-qb-border bg-qb-surface hover:border-qb-border-hover hover:bg-qb-surface-hover"
                 }`}
               >
                 {/* Card Header: Index + Topic + Favorite Toggle */}
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center justify-between gap-2.5 sm:gap-3">
                   <div className="flex items-center gap-2 min-w-0">
                     <span className="font-mono text-xs font-semibold text-qb-muted tabular-nums">
                       #{String(i + 1).padStart(3, "0")}
@@ -543,17 +544,17 @@ export default function QuestionList({
                 </div>
 
                 {/* Card Body: Label & Question Stem */}
-                <div className="space-y-1.5 min-w-0 flex-1">
+                <div className="space-y-1 sm:space-y-1.5 min-w-0 flex-1">
                   <div className="text-xs font-bold tracking-wide text-qb-heading">
                     {q.label || "General Review"}
                   </div>
-                  <div className="text-[14px] leading-relaxed text-qb-mid line-clamp-3 break-words">
+                  <div className="text-[13.5px] sm:text-[14px] leading-snug sm:leading-relaxed text-qb-mid line-clamp-2 sm:line-clamp-3 break-words">
                     <MarkdownText text={q.question} inline />
                   </div>
                 </div>
 
                 {/* Card Footer: Inline Status & Open Affordance */}
-                <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-qb-border/70 text-xs">
+                <div className="flex items-center justify-between gap-2 pt-2 sm:pt-2.5 border-t border-qb-border/70 text-xs">
                   <div className="flex items-center gap-2 min-w-0 truncate">
                     {q.favorite && (
                       <span className="font-semibold text-amber-400 light:text-amber-700">

@@ -3,6 +3,7 @@
  * and admin-approved community questions.
  */
 import { supabase, isNetworkOrFetchError } from "../utils/supabaseClient";
+import { parseSolutionDrawValue, serializeSolutionDraw } from "../utils/solutionVisual";
 
 export type ModerationStatus = "private" | "pending" | "approved" | "rejected";
 
@@ -16,6 +17,7 @@ export interface PersonalQuestion {
   choices: string[];
   correct: number;
   solution: string;
+  solution_draw?: string | null;
   label: string;
   is_public: boolean;
   moderation_status: ModerationStatus;
@@ -69,6 +71,9 @@ export function normalizePersonalQuestion(raw: Partial<PersonalQuestion>): Perso
     choices: Array.isArray(raw.choices) ? raw.choices : ["", "", "", ""],
     correct: typeof raw.correct === "number" ? raw.correct : 0,
     solution: raw.solution || "",
+    solution_draw: serializeSolutionDraw(
+      raw.solution_draw ?? (raw as { solutionDraw?: unknown }).solutionDraw
+    ),
     label: raw.label || "",
     is_public: inferredStatus === "approved",
     moderation_status: inferredStatus,
@@ -92,7 +97,8 @@ function belongsToUser(q: PersonalQuestion, userId: string, userEmail: string): 
 
 async function upsertCommunityQuestion(record: PersonalQuestion): Promise<void> {
   if (!supabase) return;
-  await supabase.from("questions").upsert(
+  const parsedVisual = parseSolutionDrawValue(record.solution_draw);
+  const { error } = await supabase.from("questions").upsert(
     {
       id: `comm_${record.id}`,
       topic: record.topic,
@@ -105,11 +111,15 @@ async function upsertCommunityQuestion(record: PersonalQuestion): Promise<void> 
       solution: record.solution
         ? `${record.solution}\n\nContributed by: ${record.full_name} (${record.user_email})`
         : `Contributed by: ${record.full_name}`,
+      solution_draw: parsedVisual ?? null,
       created_at: record.created_at,
       updated_at: record.updated_at,
     },
     { onConflict: "id" }
   );
+  if (error) {
+    console.warn("Failed to upsert approved community question:", error);
+  }
 }
 
 async function deleteCommunityQuestion(id: string): Promise<void> {
@@ -156,7 +166,7 @@ export const personalQuestionsModel = {
   },
 
   async savePersonalQuestion(
-    q: Partial<PersonalQuestion> & { submitForReview?: boolean },
+    q: Partial<PersonalQuestion> & { submitForReview?: boolean; autoApprove?: boolean },
     userId: string,
     userEmail: string,
     fullName: string
@@ -165,9 +175,14 @@ export const personalQuestionsModel = {
     const id = q.id || `pq_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
     // Determine target moderation status:
-    // Publishing a user question submits it to the Pending Admin Review queue first.
+    // Trusted admins/superadmins auto-approve directly; standard reviewers enter the Pending Admin Review queue.
     const wantReview = Boolean(q.submitForReview ?? q.is_public);
-    const nextStatus: ModerationStatus = wantReview ? "pending" : "private";
+    const shouldAutoApprove = wantReview && Boolean(q.autoApprove);
+    const nextStatus: ModerationStatus = wantReview
+      ? shouldAutoApprove
+        ? "approved"
+        : "pending"
+      : "private";
 
     const record = normalizePersonalQuestion({
       ...q,
@@ -180,14 +195,17 @@ export const personalQuestionsModel = {
       choices: Array.isArray(q.choices) ? q.choices : ["", "", "", ""],
       correct: typeof q.correct === "number" ? q.correct : 0,
       solution: q.solution || "",
+      solution_draw: serializeSolutionDraw(
+        q.solution_draw ?? (q as { solutionDraw?: unknown }).solutionDraw
+      ),
       label: q.label || "",
-      is_public: false,
+      is_public: shouldAutoApprove,
       moderation_status: nextStatus,
       submitted_at: wantReview ? q.submitted_at || now : null,
-      reviewed_at: null,
-      reviewed_by: null,
+      reviewed_at: shouldAutoApprove ? now : null,
+      reviewed_by: shouldAutoApprove ? userEmail || fullName || "Admin" : null,
       rejection_reason: null,
-      shared_at: null,
+      shared_at: shouldAutoApprove ? q.shared_at || now : null,
       created_at: q.created_at || now,
       updated_at: now,
     });
@@ -203,33 +221,56 @@ export const personalQuestionsModel = {
 
     if (supabase && record.user_id && record.user_id !== "local_user") {
       try {
-        await supabase.from("personal_questions").upsert(
-          {
-            id: record.id,
-            user_id: record.user_id,
-            user_email: record.user_email,
-            full_name: record.full_name,
-            topic: record.topic,
-            question: record.question,
-            choices: record.choices,
-            correct: record.correct,
-            solution: record.solution,
-            label: record.label,
-            is_public: record.is_public,
-            moderation_status: record.moderation_status,
-            submitted_at: record.submitted_at,
-            reviewed_at: record.reviewed_at,
-            reviewed_by: record.reviewed_by,
-            rejection_reason: record.rejection_reason,
-            shared_at: record.shared_at,
-            created_at: record.created_at,
-            updated_at: record.updated_at,
-          },
-          { onConflict: "id" }
-        );
+        const basePayload = {
+          id: record.id,
+          user_id: record.user_id,
+          user_email: record.user_email,
+          full_name: record.full_name,
+          topic: record.topic,
+          question: record.question,
+          choices: record.choices,
+          correct: record.correct,
+          solution: record.solution,
+          label: record.label,
+          is_public: record.is_public,
+          moderation_status: record.moderation_status,
+          submitted_at: record.submitted_at,
+          reviewed_at: record.reviewed_at,
+          reviewed_by: record.reviewed_by,
+          rejection_reason: record.rejection_reason,
+          shared_at: record.shared_at,
+          created_at: record.created_at,
+          updated_at: record.updated_at,
+        };
 
-        // If a previously published question was moved back to private or re-queued for edit review, remove from live pool
-        await deleteCommunityQuestion(record.id);
+        const { error: upsertError } = await supabase
+          .from("personal_questions")
+          .upsert(
+            {
+              ...basePayload,
+              solution_draw: record.solution_draw ?? null,
+            },
+            { onConflict: "id" }
+          );
+
+        if (upsertError) {
+          const msg = String(upsertError.message || "");
+          if (/solution_draw/i.test(msg)) {
+            console.warn(
+              "Supabase table 'personal_questions' does not yet have column 'solution_draw'. Saving text fields remotely and keeping visual diagram cached locally."
+            );
+            await supabase.from("personal_questions").upsert(basePayload, { onConflict: "id" });
+          } else {
+            console.warn("Failed to sync personal question to Supabase:", upsertError);
+          }
+        }
+
+        // Keep live Community Question Bank in sync with moderation status
+        if (record.moderation_status === "approved") {
+          await upsertCommunityQuestion(record);
+        } else {
+          await deleteCommunityQuestion(record.id);
+        }
       } catch (e) {
         if (!isNetworkOrFetchError(e)) {
           console.warn("Failed to sync personal question to Supabase:", e);
@@ -257,21 +298,26 @@ export const personalQuestionsModel = {
     }
   },
 
-  async submitForReview(id: string): Promise<PersonalQuestion | null> {
+  async submitForReview(
+    id: string,
+    opts?: { autoApprove?: boolean; reviewerEmail?: string }
+  ): Promise<PersonalQuestion | null> {
     const local = readLocalQuestions();
     const idx = local.findIndex((item) => item.id === id);
     if (idx < 0) return null;
 
     const now = new Date().toISOString();
+    const shouldAutoApprove = Boolean(opts?.autoApprove);
+    const reviewer = opts?.reviewerEmail || "Admin";
     const updated: PersonalQuestion = {
       ...local[idx],
-      is_public: false,
-      moderation_status: "pending",
+      is_public: shouldAutoApprove,
+      moderation_status: shouldAutoApprove ? "approved" : "pending",
       submitted_at: now,
-      reviewed_at: null,
-      reviewed_by: null,
+      reviewed_at: shouldAutoApprove ? now : null,
+      reviewed_by: shouldAutoApprove ? reviewer : null,
       rejection_reason: null,
-      shared_at: null,
+      shared_at: shouldAutoApprove ? now : null,
       updated_at: now,
     };
     local[idx] = updated;
@@ -282,16 +328,20 @@ export const personalQuestionsModel = {
         await supabase
           .from("personal_questions")
           .update({
-            is_public: false,
-            moderation_status: "pending",
+            is_public: updated.is_public,
+            moderation_status: updated.moderation_status,
             submitted_at: updated.submitted_at,
-            reviewed_at: null,
-            reviewed_by: null,
+            reviewed_at: updated.reviewed_at,
+            reviewed_by: updated.reviewed_by,
             rejection_reason: null,
-            shared_at: null,
+            shared_at: updated.shared_at,
             updated_at: updated.updated_at,
           })
           .eq("id", id);
+
+        if (shouldAutoApprove) {
+          await upsertCommunityQuestion(updated);
+        }
       } catch (e) {
         if (!isNetworkOrFetchError(e)) {
           console.warn("Failed to submit question for review:", e);

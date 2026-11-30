@@ -297,22 +297,26 @@ export default function SearchAndFilter({
 
   return (
     <section
-      className="rounded-2xl border border-qb-border bg-qb-surface p-4 sm:p-5 space-y-4"
+      className="rounded-xl sm:rounded-2xl border border-qb-border bg-qb-surface p-3 sm:p-5 space-y-2.5 sm:space-y-4"
       aria-label="Search and Filter Questions"
     >
-      {/* Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pb-3.5 border-b border-qb-border">
-        <div>
-          <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-qb-accent">
-            Search & Filters
+      {/* Header Row (single locked row — zero layout shift when filters toggle) */}
+      <div className="flex flex-nowrap items-center justify-between gap-2 pb-2 sm:pb-3.5 border-b border-qb-border">
+        <div className="min-w-0">
+          <div className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-[0.08em] text-qb-accent flex items-center gap-1.5 whitespace-nowrap">
+            <span className="sm:hidden">Filters</span>
+            <span className="hidden sm:inline">Search &amp; Filters</span>
+            <span className="sm:hidden text-qb-muted normal-case tracking-normal font-semibold tabular-nums">
+              · {filteredCount}/{total}
+            </span>
           </div>
-          <h2 className="mt-0.5 text-base sm:text-lg font-bold tracking-tight text-qb-heading">
-            Refine & Focus Your Practice
+          <h2 className="hidden sm:block mt-0.5 text-lg font-bold tracking-tight text-qb-heading">
+            Refine &amp; Focus Your Practice
           </h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-medium text-qb-muted px-1">
+        <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 shrink-0">
+          <span className="hidden sm:inline text-xs font-medium text-qb-muted px-1 whitespace-nowrap">
             <strong className="font-bold text-qb-heading tabular-nums">{filteredCount}</strong>
             {" "}of{" "}
             <span className="tabular-nums">{total}</span> items
@@ -324,45 +328,52 @@ export default function SearchAndFilter({
               onClick={() => onFavoriteOnlyChange(!favoriteOnly)}
               aria-pressed={favoriteOnly}
               title={favoriteOnly ? "Show all questions" : "Show starred questions only"}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1 sm:gap-1.5 rounded-lg border px-2 py-1 sm:px-2.5 sm:py-1.5 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 favoriteOnly
                   ? "border-amber-500/60 bg-amber-500/15 text-amber-300 light:border-amber-600/50 light:bg-amber-500/15 light:text-amber-800"
                   : "border-qb-border bg-qb-input text-qb-mid hover:border-qb-border-hover hover:text-qb-heading"
               }`}
             >
-              <Star size={13} fill={favoriteOnly ? "currentColor" : "none"} />
+              <Star size={12} fill={favoriteOnly ? "currentColor" : "none"} />
               <span>
                 Starred (<span className="tabular-nums">{favoriteCount}</span>)
               </span>
             </button>
           )}
 
-          {hasActiveFilters && onResetFilters && (
+          {onResetFilters && (
             <button
               type="button"
               onClick={onResetFilters}
-              title="Clear all active filters"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-qb-border bg-qb-input px-2.5 py-1.5 text-xs font-semibold text-qb-mid transition-colors hover:border-rose-500/40 hover:text-rose-400 light:hover:text-rose-700 cursor-pointer"
+              disabled={!hasActiveFilters}
+              title={hasActiveFilters ? "Clear all active filters" : "No active filters to reset"}
+              className={`inline-flex items-center justify-center gap-1 sm:gap-1.5 rounded-lg border px-2 py-1 sm:px-2.5 sm:py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                hasActiveFilters
+                  ? "border-qb-border bg-qb-input text-qb-mid hover:border-rose-500/40 hover:text-rose-400 light:hover:text-rose-700 cursor-pointer"
+                  : "border-qb-border/55 bg-qb-input/40 text-qb-muted/45 cursor-not-allowed"
+              }`}
             >
               <RotateCcw size={12} />
-              <span>Reset ({activeFiltersCount})</span>
+              <span className="tabular-nums">
+                {hasActiveFilters ? `Reset (${activeFiltersCount})` : "Reset"}
+              </span>
             </button>
           )}
         </div>
       </div>
 
       {/* Search Input & Problem Label Dropdown */}
-      <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_240px] gap-3 items-end">
-        <div className="flex flex-col gap-1.5 min-w-0">
-          <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-qb-muted">
+      <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_240px] gap-2.5 sm:gap-3 items-end">
+        <div className="flex flex-col gap-1 sm:gap-1.5 min-w-0">
+          <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.06em] text-qb-muted">
             Keyword Search
           </span>
-          <label className="relative flex h-11 items-center rounded-xl border border-qb-border bg-qb-input transition-all focus-within:border-amber-500/60 focus-within:ring-2 focus-within:ring-amber-500/15">
-            <span className="pointer-events-none pl-3.5 text-qb-muted" aria-hidden="true">
-              <Search size={16} />
+          <label className="relative flex h-10 sm:h-11 items-center rounded-xl border border-qb-border bg-qb-input transition-all focus-within:border-amber-500/60 focus-within:ring-2 focus-within:ring-amber-500/15">
+            <span className="pointer-events-none pl-3 sm:pl-3.5 text-qb-muted" aria-hidden="true">
+              <Search size={15} />
             </span>
             <input
-              className="w-full h-full bg-transparent px-3 text-sm text-qb-heading placeholder:text-qb-muted/70 focus:outline-none"
+              className="w-full h-full bg-transparent px-2.5 sm:px-3 text-[13.5px] sm:text-sm text-qb-heading placeholder:text-qb-muted/70 focus:outline-none"
               placeholder="Search questions..."
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
@@ -373,7 +384,7 @@ export default function SearchAndFilter({
                 onClick={() => onSearchChange("")}
                 aria-label="Clear search text"
                 title="Clear search"
-                className="mr-2 inline-flex h-7 w-7 items-center justify-center rounded-lg text-qb-muted transition-colors hover:bg-qb-surface-hover hover:text-qb-heading cursor-pointer"
+                className="mr-1.5 sm:mr-2 inline-flex h-7 w-7 items-center justify-center rounded-lg text-qb-muted transition-colors hover:bg-qb-surface-hover hover:text-qb-heading cursor-pointer"
               >
                 <X size={14} />
               </button>
@@ -382,14 +393,14 @@ export default function SearchAndFilter({
         </div>
 
         {labelOptions.length > 0 && (
-          <div className="qb-label-filter-col flex flex-col gap-1.5 min-w-0">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.06em] text-qb-muted">
+          <div className="qb-label-filter-col flex flex-col gap-1 sm:gap-1.5 min-w-0">
+            <span className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.06em] text-qb-muted">
               <Tag size={11} aria-hidden="true" />
               <span>Problem Label</span>
             </span>
             <div className="qb-select" ref={labelFilterRef} data-dir={labelFilterDir} data-open={labelFilterOpen}>
               <button
-                className="qb-select-btn !h-11 !min-h-[44px] !rounded-xl"
+                className="qb-select-btn !h-10 sm:!h-11 !min-h-[40px] sm:!min-h-[44px] !rounded-xl"
                 type="button"
                 onClick={() => {
                   if (!labelFilterOpen && labelFilterRef.current) {
@@ -446,20 +457,34 @@ export default function SearchAndFilter({
         )}
       </div>
 
-      {/* Subject Focus Selector */}
-      <div className="space-y-2">
-        <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.06em] text-qb-muted">
-          <SlidersHorizontal size={12} aria-hidden="true" />
+      {/* Subject Focus Selector (Horizontal Scroll Rail on Mobile, Wrap Pills on Tablet/Desktop) */}
+      <div className="space-y-1.5 sm:space-y-2">
+        <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.06em] text-qb-muted">
+          <SlidersHorizontal size={11} aria-hidden="true" />
           <span>Subject Focus</span>
         </div>
         <div
-          className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2"
+          className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto qb-no-scrollbar pb-0.5 sm:overflow-visible sm:flex-wrap"
           role="tablist"
           aria-label="Subject filter tabs"
         >
           {[
-            { id: "all" as const, label: "All Subjects", count: total },
-            ...TOPICS.map((t: TopicDef) => ({ id: t.id, label: t.label, count: counts[t.id] || 0 })),
+            { id: "all" as const, label: "All Subjects", shortLabel: "All", count: total },
+            ...TOPICS.map((t: TopicDef) => ({
+              id: t.id,
+              label: t.label,
+              shortLabel:
+                t.id === "general"
+                  ? "General Info"
+                  : t.id === "numerical"
+                    ? "Numerical"
+                    : t.id === "verbal"
+                      ? "Verbal"
+                      : t.id === "analytical"
+                        ? "Analytical"
+                        : "Clerical",
+              count: counts[t.id] || 0,
+            })),
           ].map((p) => {
             const isSelected = topicFilter === p.id;
             const topicCol = getTopicColor(p.id);
@@ -479,7 +504,7 @@ export default function SearchAndFilter({
                       }
                     : undefined
                 }
-                className={`inline-flex items-center justify-between sm:justify-start gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition-all duration-150 cursor-pointer ${
+                className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 sm:gap-2 rounded-xl border px-2.5 py-1.5 sm:px-3 sm:py-2 text-xs font-semibold transition-all duration-150 cursor-pointer ${
                   isSelected
                     ? "text-qb-heading"
                     : "border-qb-border bg-qb-input text-qb-mid hover:border-qb-border-hover hover:text-qb-heading"
@@ -492,7 +517,8 @@ export default function SearchAndFilter({
                     className="shrink-0"
                     aria-hidden="true"
                   />
-                  <span className="truncate">{p.label}</span>
+                  <span className="sm:hidden">{p.shortLabel}</span>
+                  <span className="hidden sm:inline">{p.label}</span>
                 </span>
                 <span
                   className={`font-mono text-[11px] tabular-nums shrink-0 ${
@@ -509,8 +535,8 @@ export default function SearchAndFilter({
 
       {/* Mastery Status Segmented Control */}
       {onMasteryChange && (
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 pt-1">
-          <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-qb-muted shrink-0">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 pt-0.5 sm:pt-1">
+          <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.06em] text-qb-muted shrink-0">
             Progress
           </span>
           <div

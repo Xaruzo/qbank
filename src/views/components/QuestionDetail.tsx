@@ -22,6 +22,7 @@ import {
 import MarkdownText from "./MarkdownText";
 import usePlainTextCopy from "../../utils/usePlainTextCopy";
 import { useMeterReady } from "../../controllers/useMeterReady";
+import { resolveSolutionImageUrl } from "../../utils/solutionVisual";
 
 export default function QuestionDetail({
   question,
@@ -129,8 +130,8 @@ export default function QuestionDetail({
 
   const topic = TOPICS.find(t => t.id === question.topic) || TOPICS[0];
   const label = typeof question.label === "string" ? question.label.trim() : "";
-  const solImg = question.solutionDraw ? (typeof question.solutionDraw === 'string' ? question.solutionDraw : question.solutionDraw.dataURL) : question.solutionUpload || null;
-  const hasSolution = !!(question.solution || question.solutionDraw || question.solutionUpload);
+  const solImg = resolveSolutionImageUrl(question.solutionDraw ?? question.solution_draw, question.solutionUpload);
+  const hasSolution = !!(question.solution || solImg);
 
   useEffect(() => {
     setPick(null);

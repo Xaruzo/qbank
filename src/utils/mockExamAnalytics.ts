@@ -200,7 +200,7 @@ export const buildReviewExamFromAttempt = (attempt: any, qMap: Map<string, any>,
       choices: Array.isArray(liveQuestion?.choices) ? liveQuestion.choices : [],
       correct: Number.isInteger(liveQuestion?.correct) ? liveQuestion.correct : question.correct,
       solution: liveQuestion?.solution || "",
-      solutionDraw: liveQuestion?.solutionDraw || null,
+      solutionDraw: liveQuestion?.solutionDraw ?? liveQuestion?.solution_draw ?? null,
     };
   });
 
@@ -285,6 +285,8 @@ export const buildMiniMockExamSession = ({
     choices: string[];
     correct: number;
     solution?: string;
+    solutionDraw?: unknown;
+    solution_draw?: string | null;
   }>;
   timed?: boolean;
   durationMinutes?: number;
@@ -307,6 +309,7 @@ export const buildMiniMockExamSession = ({
       choices: q.choices,
       correct: typeof q.correct === "number" ? q.correct : 0,
       solution: q.solution || "",
+      solutionDraw: q.solutionDraw ?? q.solution_draw ?? null,
     };
   });
 

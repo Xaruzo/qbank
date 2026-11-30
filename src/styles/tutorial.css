@@ -612,10 +612,15 @@ body.qb-guide-active .qb {
   transition: none;
 }
 
-.qb-filter-reset-btn:hover {
+.qb-filter-reset-btn:hover:not(:disabled) {
   border-color: var(--border-h);
   color: var(--text-heading);
   background: rgba(255, 255, 255, 0.05);
+}
+
+.qb-filter-reset-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .qb-control-grid { display:grid; grid-template-columns:minmax(0, 1.8fr) minmax(220px, .75fr); gap:12px; align-items:stretch; }

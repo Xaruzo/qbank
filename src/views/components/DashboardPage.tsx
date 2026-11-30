@@ -359,10 +359,170 @@ export default function DashboardPage({
   ];
 
   return (
-    <div className="fu @container space-y-4 sm:space-y-5 pb-3 sm:pb-0">
-      {/* Studio Command Hub: Clean Top Context Bar + Container-Aware Workflow Split */}
+    <div className="fu @container space-y-3 sm:space-y-5 pb-2 sm:pb-0">
+      {/* Mobile-Native Compact Dashboard Hub (< 640px) */}
+      <section className="sm:hidden space-y-2.5" aria-label="Study Command Hub Mobile">
+        {/* Clean App Greeting Header */}
+        <div className="flex items-start justify-between gap-2.5 px-0.5">
+          <div className="min-w-0">
+            <h1 className="text-[19px] font-bold tracking-tight text-qb-heading leading-tight truncate">
+              {firstName ? `Welcome back, ${firstName}` : "Exam Readiness"}
+            </h1>
+            <p className="mt-0.5 text-xs text-qb-muted tabular-nums leading-snug">
+              {todayCount}/{safeGoal} daily · {streakSummary.currentStreak}d streak ·{" "}
+              {daysUntilExam !== null && daysUntilExam >= 0
+                ? daysUntilExam === 0
+                  ? "Exam today"
+                  : `${daysUntilExam}d left`
+                : "5 subjects"}
+            </p>
+          </div>
+
+          {canCreateQuestions && onAddQuestion ? (
+            <button
+              type="button"
+              onClick={onAddQuestion}
+              className="inline-flex min-h-[34px] shrink-0 items-center justify-center gap-1 rounded-lg border border-qb-border bg-qb-surface px-2.5 py-1.5 text-xs font-semibold text-qb-heading active:scale-[0.98] cursor-pointer whitespace-nowrap"
+            >
+              <Plus size={13} className="text-qb-accent shrink-0" aria-hidden="true" />
+              <span>Add</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onOpenSettings("exam")}
+              className="inline-flex min-h-[34px] shrink-0 items-center justify-center gap-1 rounded-lg border border-qb-border bg-qb-surface px-2.5 py-1.5 text-xs font-semibold text-qb-heading active:scale-[0.98] cursor-pointer whitespace-nowrap"
+            >
+              <SlidersHorizontal size={13} className="text-qb-accent shrink-0" aria-hidden="true" />
+              <span>Settings</span>
+            </button>
+          )}
+        </div>
+
+        {/* Sleek Single-Row Search */}
+        <form
+          onSubmit={handleHubSearchSubmit}
+          className="flex h-10 items-center gap-1.5 rounded-xl border border-qb-border bg-qb-surface px-1.5 focus-within:border-amber-500/60"
+        >
+          <div className="flex flex-1 min-w-0 items-center gap-2 pl-2">
+            <Search size={15} className="shrink-0 text-qb-muted" aria-hidden="true" />
+            <input
+              type="text"
+              value={hubQuery}
+              onChange={(e) => setHubQuery(e.target.value)}
+              placeholder="Search questions or topics..."
+              aria-label="Search the CSE Question Bank"
+              className="w-full h-full bg-transparent text-[13px] text-qb-heading placeholder:text-qb-muted focus:outline-none"
+            />
+          </div>
+          <button
+            type="submit"
+            aria-label="Search Question Bank"
+            className="inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-lg border border-amber-500/35 bg-amber-500/15 px-2.5 text-xs font-semibold text-amber-300 light:border-amber-300 light:bg-amber-50 light:text-amber-800 cursor-pointer"
+          >
+            <span>Go</span>
+            <ArrowRight size={12} aria-hidden="true" />
+          </button>
+        </form>
+
+        {/* Horizontal Scrollable Subject Quick-Jump Rail */}
+        <div
+          className="flex items-center gap-1.5 overflow-x-auto qb-no-scrollbar py-0.5"
+          role="navigation"
+          aria-label="Jump to subject"
+        >
+          {subjects.map((subject) => {
+            const Icon = SUBJECT_ICONS[subject.id] || Layers;
+            const styles = SUBJECT_ACCENT_STYLES[subject.id] || SUBJECT_ACCENT_STYLES.numerical;
+            const chipLabel =
+              subject.id === "general"
+                ? "General Info"
+                : subject.id === "analytical"
+                  ? "Analytical"
+                  : subject.id === "clerical"
+                    ? "Clerical"
+                    : subject.id === "numerical"
+                      ? "Numerical"
+                      : "Verbal";
+            return (
+              <button
+                key={subject.id}
+                type="button"
+                onClick={() => onOpenQuestionBank({ topic: subject.id, mastery: "all" })}
+                className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-xl border border-qb-border bg-qb-surface px-2.5 py-1.5 text-xs font-semibold text-qb-heading active:scale-[0.98] cursor-pointer whitespace-nowrap"
+              >
+                <span className={`inline-flex h-5 w-5 items-center justify-center rounded-md ${styles.icon}`}>
+                  <Icon size={12} aria-hidden="true" />
+                </span>
+                <span>{chipLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Compact Track Readiness & Primary Action Card */}
+        <div className="rounded-2xl border border-qb-border bg-qb-surface p-3 space-y-2.5">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="inline-flex items-center gap-1.5 min-w-0 font-semibold text-qb-heading">
+              <ShieldCheck size={14} className="text-emerald-400 light:text-emerald-600 shrink-0" aria-hidden="true" />
+              <span className="truncate">{trackLabel}</span>
+            </span>
+            <span className="shrink-0 tabular-nums font-bold text-qb-heading">
+              {bankMasteryPct}%{" "}
+              <span className="font-medium text-qb-muted">
+                ({masterySummary.mastered}/{questions.length})
+              </span>
+            </span>
+          </div>
+
+          <div
+            className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800/70 light:bg-slate-200"
+            aria-hidden="true"
+          >
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              style={{ width: `${metersReady ? bankMasteryPct : 0}%` }}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2 pt-0.5">
+            <button
+              type="button"
+              onClick={() => onOpenQuestionBank({ topic: "all", mastery: "all" })}
+              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-qb-border bg-qb-input px-3 text-xs font-semibold text-qb-heading active:scale-[0.98] cursor-pointer whitespace-nowrap"
+            >
+              <Layers size={14} className="text-qb-muted shrink-0" aria-hidden="true" />
+              <span>Question Bank</span>
+            </button>
+            <button
+              type="button"
+              onClick={handlePrimaryAction}
+              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-3 text-xs font-bold text-[#070c18] active:scale-[0.98] cursor-pointer whitespace-nowrap"
+            >
+              {hasResumableMock ? (
+                <>
+                  <PlayCircle size={14} aria-hidden="true" />
+                  <span>Resume Mock</span>
+                </>
+              ) : masterySummary.missed > 0 ? (
+                <>
+                  <Zap size={14} aria-hidden="true" />
+                  <span className="tabular-nums">Drill {masterySummary.missed} Missed</span>
+                </>
+              ) : (
+                <>
+                  <PlayCircle size={14} aria-hidden="true" />
+                  <span>Quick Practice</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Studio Command Hub (Tablet & Desktop >= 640px) */}
       <section
-        className="relative overflow-hidden rounded-2xl border border-qb-border bg-qb-surface p-3.5 sm:p-5 @[840px]:p-6"
+        className="hidden sm:block relative overflow-hidden rounded-2xl border border-qb-border bg-qb-surface p-5 @[840px]:p-6"
         aria-label="Study Command Hub"
       >
         <div
@@ -607,10 +767,10 @@ export default function DashboardPage({
         </div>
       </section>
 
-      {/* 4-Metric Telemetry Strip: 2x2 compact grid below 760px container width, 4-across on wide workspace */}
-      <section className="grid grid-cols-2 @[760px]:grid-cols-4 gap-2.5 sm:gap-3.5" aria-label="Study Metrics">
+      {/* 4-Metric Telemetry Strip: compact 2x2 on mobile, 4-across on wide workspace */}
+      <section className="grid grid-cols-2 @[760px]:grid-cols-4 gap-2 sm:gap-3.5" aria-label="Study Metrics">
         {/* Daily Goal */}
-        <div className="rounded-2xl border border-qb-border bg-qb-surface p-3 sm:p-4 flex flex-col justify-between gap-2.5 transition-colors hover:border-qb-border-hover">
+        <div className="rounded-xl sm:rounded-2xl border border-qb-border bg-qb-surface p-2.5 sm:p-4 flex flex-col justify-between gap-2 transition-colors hover:border-qb-border-hover">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-qb-muted">Daily Goal</span>
             <Target
@@ -668,7 +828,7 @@ export default function DashboardPage({
         </div>
 
         {/* Study Streak */}
-        <div className="rounded-2xl border border-qb-border bg-qb-surface p-3 sm:p-4 flex flex-col justify-between gap-2.5 transition-colors hover:border-qb-border-hover">
+        <div className="rounded-xl sm:rounded-2xl border border-qb-border bg-qb-surface p-2.5 sm:p-4 flex flex-col justify-between gap-2 transition-colors hover:border-qb-border-hover">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-qb-muted">Study Streak</span>
             <Flame size={15} className="shrink-0 text-amber-400 light:text-amber-600" aria-hidden="true" />
@@ -689,7 +849,7 @@ export default function DashboardPage({
         </div>
 
         {/* Exam Countdown */}
-        <div className="rounded-2xl border border-qb-border bg-qb-surface p-3 sm:p-4 flex flex-col justify-between gap-2.5 transition-colors hover:border-qb-border-hover">
+        <div className="rounded-xl sm:rounded-2xl border border-qb-border bg-qb-surface p-2.5 sm:p-4 flex flex-col justify-between gap-2 transition-colors hover:border-qb-border-hover">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-qb-muted">Exam Date</span>
             <Calendar size={15} className="shrink-0 text-qb-muted" aria-hidden="true" />
@@ -705,7 +865,7 @@ export default function DashboardPage({
                 : "Unset"}
             </div>
             <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-qb-muted leading-snug">
-              <span className="tabular-nums">{formatTargetDate(targetExamDate)}</span>
+              <span className="tabular-nums truncate">{formatTargetDate(targetExamDate)}</span>
               <button
                 type="button"
                 onClick={() => onOpenSettings("exam")}
@@ -718,7 +878,7 @@ export default function DashboardPage({
         </div>
 
         {/* Bank Mastery */}
-        <div className="rounded-2xl border border-qb-border bg-qb-surface p-3 sm:p-4 flex flex-col justify-between gap-2.5 transition-colors hover:border-qb-border-hover">
+        <div className="rounded-xl sm:rounded-2xl border border-qb-border bg-qb-surface p-2.5 sm:p-4 flex flex-col justify-between gap-2 transition-colors hover:border-qb-border-hover">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-qb-muted">Bank Mastery</span>
             <CheckCircle2
@@ -878,15 +1038,15 @@ export default function DashboardPage({
       ) : null}
 
       {/* Main 12-Column Workspace Grid */}
-      <div className="grid grid-cols-1 @[840px]:grid-cols-12 gap-4 items-start">
+      <div className="grid grid-cols-1 @[840px]:grid-cols-12 gap-3 sm:gap-4 items-start">
         {/* Left Column (7/12): Subject Mastery & 7-Day Activity */}
-        <div className="@[840px]:col-span-7 min-w-0 space-y-4">
+        <div className="@[840px]:col-span-7 min-w-0 space-y-3 sm:space-y-4">
           {/* Subject Mastery */}
           <section
             className="rounded-2xl border border-qb-border bg-qb-surface overflow-hidden"
             aria-label="Subject Mastery Breakdown"
           >
-            <div className="flex items-center justify-between gap-2 px-3.5 py-3.5 sm:px-5 border-b border-qb-border">
+            <div className="flex items-center justify-between gap-2 px-3 py-2.5 sm:px-5 sm:py-3.5 border-b border-qb-border">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <Layers size={15} className="shrink-0 text-qb-accent" aria-hidden="true" />
@@ -931,7 +1091,7 @@ export default function DashboardPage({
                         mastery: subject.missed > 0 ? "missed" : "all",
                       })
                     }
-                    className="group w-full min-h-[60px] flex items-center gap-3 px-3.5 py-3 sm:px-5 text-left transition-colors hover:bg-qb-surface-hover active:bg-qb-surface-hover cursor-pointer"
+                    className="group w-full min-h-[52px] sm:min-h-[60px] flex items-center gap-2.5 sm:gap-3 px-3 py-2.5 sm:px-5 sm:py-3 text-left transition-colors hover:bg-qb-surface-hover active:bg-qb-surface-hover cursor-pointer"
                   >
                     <span
                       className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${styles.icon}`}
@@ -1002,7 +1162,7 @@ export default function DashboardPage({
           {/* 7-Day Study Activity (PolicyPulse Bar Telemetry + Gliding Tooltip) */}
           <section
             ref={activityCardRef}
-            className="rounded-2xl border border-qb-border bg-qb-surface p-3.5 sm:p-5 space-y-3.5"
+            className="rounded-2xl border border-qb-border bg-qb-surface p-3 sm:p-5 space-y-3"
             aria-label="7-Day Study Activity"
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -1041,11 +1201,11 @@ export default function DashboardPage({
             </div>
 
             {/* Interactive Bar Chart Canvas */}
-            <div className="pt-2">
+            <div className="pt-1.5">
               <div className="flex items-stretch gap-1.5 sm:gap-2">
                 {/* Subtle Y-Axis Scale */}
                 <div
-                  className="flex h-36 sm:h-40 w-6 sm:w-7 shrink-0 flex-col justify-between pb-0.5 text-right text-[10px] font-medium text-qb-muted tabular-nums select-none"
+                  className="flex h-32 sm:h-40 w-6 sm:w-7 shrink-0 flex-col justify-between pb-0.5 text-right text-[10px] font-medium text-qb-muted tabular-nums select-none"
                   aria-hidden="true"
                 >
                   <span>{maxDayCount}</span>
@@ -1061,7 +1221,7 @@ export default function DashboardPage({
                   }}
                 >
                   {/* Plot Grid & Bars */}
-                  <div className="relative h-40 sm:h-44 border-b border-qb-border">
+                  <div className="relative h-36 sm:h-44 border-b border-qb-border">
                     {/* Subtle Horizontal Gridlines */}
                     <div
                       className="pointer-events-none absolute inset-x-0 top-0 border-t border-dashed border-qb-border/60"
@@ -1337,13 +1497,13 @@ export default function DashboardPage({
         </div>
 
         {/* Right Column (5/12): Practice & Mock Simulators + Recent Scores */}
-        <div className="@[840px]:col-span-5 min-w-0 space-y-4">
+        <div className="@[840px]:col-span-5 min-w-0 space-y-3 sm:space-y-4">
           {/* Quick Practice & Official Simulators */}
           <section
             className="rounded-2xl border border-qb-border bg-qb-surface overflow-hidden"
             aria-label="Practice and Mock Simulators"
           >
-            <div className="flex items-center justify-between gap-2 px-3.5 py-3.5 sm:px-5 border-b border-qb-border">
+            <div className="flex items-center justify-between gap-2 px-3 py-2.5 sm:px-5 sm:py-3.5 border-b border-qb-border">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <Timer size={15} className="shrink-0 text-sky-400 light:text-sky-700" aria-hidden="true" />
@@ -1366,7 +1526,7 @@ export default function DashboardPage({
             </div>
 
             <div className="divide-y divide-qb-border">
-              <div className="flex items-center justify-between gap-2.5 px-3.5 py-3 sm:px-5">
+              <div className="flex items-center justify-between gap-2.5 px-3 py-2.5 sm:px-5 sm:py-3">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-400 light:bg-amber-50 light:text-amber-700">
                     <Zap size={15} aria-hidden="true" />
@@ -1397,7 +1557,7 @@ export default function DashboardPage({
                 </button>
               </div>
 
-              <div className="flex items-center justify-between gap-2.5 px-3.5 py-3 sm:px-5">
+              <div className="flex items-center justify-between gap-2.5 px-3 py-2.5 sm:px-5 sm:py-3">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-400/10 text-sky-400 light:bg-sky-50 light:text-sky-700">
                     <Briefcase size={15} aria-hidden="true" />
@@ -1421,7 +1581,7 @@ export default function DashboardPage({
                 </button>
               </div>
 
-              <div className="flex items-center justify-between gap-2.5 px-3.5 py-3 sm:px-5">
+              <div className="flex items-center justify-between gap-2.5 px-3 py-2.5 sm:px-5 sm:py-3">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-400/10 text-violet-400 light:bg-violet-50 light:text-violet-700">
                     <GraduationCap size={15} aria-hidden="true" />
@@ -1452,7 +1612,7 @@ export default function DashboardPage({
             className="rounded-2xl border border-qb-border bg-qb-surface overflow-hidden"
             aria-label="Recent Mock Exam Scores"
           >
-            <div className="flex items-center justify-between gap-2 px-3.5 py-3.5 sm:px-5 border-b border-qb-border">
+            <div className="flex items-center justify-between gap-2 px-3 py-2.5 sm:px-5 sm:py-3.5 border-b border-qb-border">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <History size={15} className="shrink-0 text-qb-muted" aria-hidden="true" />
@@ -1556,7 +1716,7 @@ export default function DashboardPage({
             className="rounded-2xl border border-qb-border bg-qb-surface overflow-hidden"
             aria-label="Recently Checked Questions"
           >
-            <div className="flex items-center justify-between gap-2 px-3.5 py-3.5 sm:px-5 border-b border-qb-border">
+            <div className="flex items-center justify-between gap-2 px-3 py-2.5 sm:px-5 sm:py-3.5 border-b border-qb-border">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <History size={15} className="shrink-0 text-amber-400 light:text-amber-600" aria-hidden="true" />

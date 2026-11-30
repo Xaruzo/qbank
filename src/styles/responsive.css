@@ -2688,3 +2688,29 @@ body.light .qb-timer-icon {
     padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   MOBILE VIEWPORT EDGE-TO-EDGE CANVAS & ZERO SCROLLBAR GUTTER (<= 768px / 639px)
+   ══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+  .qb-main {
+    scrollbar-width: none;
+  }
+
+  .qb-main::-webkit-scrollbar {
+    width: 0 !important;
+    height: 0 !important;
+    display: none !important;
+  }
+}
+
+@media (max-width: 639px) {
+  .qb-main-inner:not(.qb-main-inner-detail):not(.qb-main-inner-editor):not(.qb-main-inner-notes):not(.qb-main-inner-exam):not(.qb-main-inner-reels):not(.qb-main-inner-settings),
+  .qb-main-inner.qb-main-inner-exam {
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+    padding: 12px 10px calc(22px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+

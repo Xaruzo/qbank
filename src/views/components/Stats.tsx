@@ -110,12 +110,12 @@ export default function Stats({
   const showCards = !isCompactViewport || compactExpanded;
 
   return (
-    <section ref={sectionRef} className="space-y-3" aria-label="Topic Coverage Overview">
+    <section ref={sectionRef} className="space-y-2 sm:space-y-3" aria-label="Topic Coverage Overview">
       {isCompactViewport ? (
-        <div className="rounded-2xl border border-qb-border bg-qb-surface">
+        <div className="rounded-xl sm:rounded-2xl border border-qb-border bg-qb-surface">
           <button
             type="button"
-            className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-qb-surface-hover rounded-2xl"
+            className="flex w-full items-center justify-between gap-2.5 px-3 py-2.5 sm:px-4 sm:py-3 text-left transition-colors hover:bg-qb-surface-hover rounded-xl sm:rounded-2xl"
             onClick={() => setCompactExpanded((prev) => !prev)}
             aria-expanded={compactExpanded}
           >
@@ -123,16 +123,16 @@ export default function Stats({
               <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-qb-muted">
                 Topic Distribution
               </span>
-              <span className="truncate text-sm text-qb-mid">
+              <span className="truncate text-[13px] sm:text-sm text-qb-mid">
                 <strong className="font-bold text-qb-heading">{activeItem.label}</strong>
                 <span aria-hidden="true" className="mx-1.5 text-qb-muted">·</span>
                 <span className="tabular-nums text-qb-muted">{activeItem.value} items</span>
               </span>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-qb-border bg-qb-input px-2.5 py-1.5 text-xs font-semibold text-qb-heading">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-qb-border bg-qb-input px-2.5 py-1.5 text-xs font-semibold text-qb-heading">
               <span>{compactExpanded ? "Hide" : "Topics"}</span>
               <ChevronDown
-                size={14}
+                size={13}
                 className={`transition-transform duration-150 ${compactExpanded ? "rotate-180" : ""}`}
               />
             </span>
@@ -156,7 +156,7 @@ export default function Stats({
 
       {showCards && (
         <div
-          className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5 sm:gap-3"
+          className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2 sm:gap-3"
           role="list"
         >
           {statItems.map((item, idx) => {
@@ -170,7 +170,7 @@ export default function Stats({
                 onClick={() => onSelectTopic && onSelectTopic(item.id)}
                 aria-pressed={isActive}
                 title={`Filter by ${item.label}`}
-                className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl border p-3.5 sm:p-4 text-left transition-all duration-150 cursor-pointer ${
+                className={`group relative flex flex-col justify-between overflow-hidden rounded-xl sm:rounded-2xl border p-3 sm:p-4 text-left transition-all duration-150 cursor-pointer ${
                   isActive
                     ? "border-amber-500/60 bg-amber-500/[0.08] light:border-amber-600/55 light:bg-amber-500/[0.08]"
                     : "border-qb-border bg-qb-surface hover:border-qb-border-hover hover:bg-qb-surface-hover"

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from "react";
+import { createPortal } from "react-dom";
 import {
   Plus,
   Globe,
@@ -31,6 +32,13 @@ import {
   BrainCircuit,
   ClipboardList,
   ChevronDown,
+  Pencil,
+  Image,
+  Maximize2,
+  Minimize2,
+  PenTool,
+  AlertTriangle,
+  Loader,
 } from "lucide-react";
 import { personalQuestionsModel, type PersonalQuestion } from "../models/personalQuestionsModel";
 import {
@@ -41,7 +49,15 @@ import {
 import { buildMiniMockExamSession } from "../utils/mockExamAnalytics";
 import { TOPICS, PROBLEM_LABELS, LETTERS } from "../constants/appConstants";
 import { fileToImagePayload } from "../utils/questionImageImport";
+import { uploadImageToSupabase, validateImageFile } from "../utils/imageUpload";
+import {
+  isImageUrlVisual,
+  parseSolutionDrawValue,
+  resolveSolutionImageUrl,
+  serializeSolutionDraw,
+} from "../utils/solutionVisual";
 import CustomSelect from "./components/CustomSelect";
+import DrawCanvas from "./components/DrawCanvas";
 import MarkdownText from "./components/MarkdownText";
 import QuestionRichEditor, { type QuestionRichEditorHandle } from "./components/QuestionRichEditor";
 import SymbolToolbar from "./components/SymbolToolbar";
@@ -62,6 +78,8 @@ const DEFAULT_FORM = {
   choices: ["", "", "", ""],
   correct: 0,
   solution: "",
+  solutionDraw: null as unknown,
+  solutionUpload: null as string | null,
   label: "",
   is_public: false,
 };
@@ -146,6 +164,24 @@ export function MyQuestionsView({
   const [showStemSymbols, setShowStemSymbols] = useState(false);
   const [showChoiceSymbols, setShowChoiceSymbols] = useState(false);
   const [showSolutionSymbols, setShowSolutionSymbols] = useState(false);
+
+  // Solution Visuals (Whiteboard Studio & Image Upload)
+  const [visualMode, setVisualMode] = useState<"draw" | "upload" | null>(null);
+  const [isDrawModalOpen, setIsDrawModalOpen] = useState(false);
+  const [tempDraw, setTempDraw] = useState<unknown>(null);
+  const [initialDrawSnapshot, setInitialDrawSnapshot] = useState<unknown>(null);
+  const [isDrawDirty, setIsDrawDirty] = useState(false);
+  const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
+  const [confirmRemoveDraw, setConfirmRemoveDraw] = useState(false);
+  const [modalLayersHostEl, setModalLayersHostEl] = useState<HTMLDivElement | null>(null);
+  const [showModalLayers, setShowModalLayers] = useState<boolean>(() =>
+    typeof window !== "undefined" ? window.innerWidth >= 860 : true
+  );
+  const [isBrowserFs, setIsBrowserFs] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  const [expandedVisualUrl, setExpandedVisualUrl] = useState<string | null>(null);
+  const cancelDiscardBtnRef = useRef<HTMLButtonElement | null>(null);
 
   // AI Scan state
   const [importImage, setImportImage] = useState<{ base64: string; mimeType: string } | null>(null);
@@ -295,9 +331,198 @@ export function MyQuestionsView({
     return () => window.clearInterval(timer);
   }, [extractingImage]);
 
+  const drawPreviewUrl = useMemo(
+    () => resolveSolutionImageUrl(form.solutionDraw),
+    [form.solutionDraw]
+  );
+
+  const hasDrawChanges = useMemo(() => {
+    if (!isDrawDirty) return false;
+    const initObj = parseSolutionDrawValue(initialDrawSnapshot) as
+      | { dataURL?: string; state?: { objects?: unknown[] } }
+      | string
+      | null;
+    const currObj = parseSolutionDrawValue(tempDraw) as
+      | { dataURL?: string; state?: { objects?: unknown[] } }
+      | string
+      | null;
+
+    const initDataURL = typeof initObj === "string" ? initObj : initObj?.dataURL || "";
+    const currDataURL = typeof currObj === "string" ? currObj : currObj?.dataURL || "";
+    const initObjects =
+      initObj && typeof initObj === "object" && Array.isArray(initObj.state?.objects)
+        ? initObj.state.objects
+        : [];
+    const currObjects =
+      currObj && typeof currObj === "object" && Array.isArray(currObj.state?.objects)
+        ? currObj.state.objects
+        : [];
+
+    if (initObjects.length === 0 && currObjects.length === 0 && !currDataURL && !initDataURL) {
+      return false;
+    }
+    if (initObjects.length !== currObjects.length) return true;
+    if (currDataURL && initDataURL && currDataURL !== initDataURL) return true;
+    try {
+      return JSON.stringify(initObjects) !== JSON.stringify(currObjects);
+    } catch {
+      return true;
+    }
+  }, [isDrawDirty, initialDrawSnapshot, tempDraw]);
+
+  const unsavedObjectCount = useMemo(() => {
+    const currObj = parseSolutionDrawValue(tempDraw) as
+      | { state?: { objects?: unknown[] } }
+      | string
+      | null;
+    if (currObj && typeof currObj === "object" && Array.isArray(currObj.state?.objects)) {
+      return currObj.state.objects.length;
+    }
+    return 0;
+  }, [tempDraw]);
+
+  const handleOpenDrawModal = () => {
+    setTempDraw(form.solutionDraw);
+    setInitialDrawSnapshot(form.solutionDraw);
+    setIsDrawDirty(false);
+    setShowDiscardConfirm(false);
+    const isDesktopOrTablet = typeof window !== "undefined" && window.innerWidth >= 860;
+    setShowModalLayers(isDesktopOrTablet);
+    setIsDrawModalOpen(true);
+  };
+
+  const handleDrawChange = (val: unknown) => {
+    setTempDraw((prev: unknown) => {
+      if (
+        val &&
+        typeof val === "object" &&
+        !("dataURL" in val && (val as { dataURL?: unknown }).dataURL) &&
+        prev &&
+        typeof prev === "object" &&
+        "dataURL" in prev &&
+        (prev as { dataURL?: unknown }).dataURL
+      ) {
+        return {
+          ...(val as Record<string, unknown>),
+          dataURL: (prev as { dataURL?: unknown }).dataURL,
+        };
+      }
+      return val;
+    });
+    setIsDrawDirty(true);
+  };
+
+  const handleForceCloseDraw = useCallback(() => {
+    setTempDraw(form.solutionDraw);
+    setIsDrawDirty(false);
+    setShowDiscardConfirm(false);
+    setIsDrawModalOpen(false);
+  }, [form.solutionDraw]);
+
+  const handleDiscardClick = useCallback(() => {
+    if (hasDrawChanges) {
+      setShowDiscardConfirm(true);
+    } else {
+      handleForceCloseDraw();
+    }
+  }, [hasDrawChanges, handleForceCloseDraw]);
+
+  const handleConfirmDiscardDraw = () => {
+    setTempDraw(form.solutionDraw);
+    setIsDrawDirty(false);
+    setShowDiscardConfirm(false);
+    setIsDrawModalOpen(false);
+  };
+
+  const handleApplyDraw = useCallback(() => {
+    setForm((f) => ({ ...f, solutionDraw: tempDraw }));
+    setVisualMode("draw");
+    setIsDrawDirty(false);
+    setShowDiscardConfirm(false);
+    setIsDrawModalOpen(false);
+  }, [tempDraw]);
+
+  const toggleBrowserFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+        setIsBrowserFs(true);
+      } else if (document.exitFullscreen) {
+        await document.exitFullscreen();
+        setIsBrowserFs(false);
+      }
+    } catch {
+      // Ignore fullscreen request blocks
+    }
+  };
+
+  useEffect(() => {
+    const handleFsChange = () => setIsBrowserFs(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", handleFsChange);
+    return () => document.removeEventListener("fullscreenchange", handleFsChange);
+  }, []);
+
+  useEffect(() => {
+    if (showDiscardConfirm) {
+      cancelDiscardBtnRef.current?.focus();
+    }
+  }, [showDiscardConfirm]);
+
+  useEffect(() => {
+    if (!isDrawModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (showDiscardConfirm) {
+          e.preventDefault();
+          setShowDiscardConfirm(false);
+          return;
+        }
+        const hasCanvasOverlay = !!document.querySelector(
+          ".draw-popover-menu, .draw-floating-popover, .draw-shortcuts-popover, .draw-ctx-menu-wrap, .sol-est-overlay, .draw-artboard-frame textarea"
+        );
+        if (e.defaultPrevented || hasCanvasOverlay) return;
+        e.preventDefault();
+        handleDiscardClick();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        handleApplyDraw();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isDrawModalOpen, showDiscardConfirm, handleDiscardClick, handleApplyDraw]);
+
+  useEffect(() => {
+    if (!expandedVisualUrl) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setExpandedVisualUrl(null);
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [expandedVisualUrl]);
+
+  const currentTopicLabel = useMemo(
+    () => TOPICS.find((t) => t.id === form.topic)?.label || "Numerical Ability",
+    [form.topic]
+  );
+
   const resetCreator = () => {
     setEditingId(null);
     setForm(DEFAULT_FORM);
+    setVisualMode(null);
+    setTempDraw(null);
+    setInitialDrawSnapshot(null);
+    setIsDrawDirty(false);
+    setIsDrawModalOpen(false);
+    setShowDiscardConfirm(false);
+    setConfirmRemoveDraw(false);
+    setUploadingImage(false);
+    setUploadError("");
     setActiveChoiceIdx(null);
     activeChoiceRef.current = null;
     setImportImage(null);
@@ -461,6 +686,22 @@ export function MyQuestionsView({
       return;
     }
 
+    if (uploadingImage) {
+      setErrorMsg("Please wait for your solution image upload to finish before saving.");
+      return;
+    }
+
+    let nextSolutionDraw: string | null = null;
+    if (visualMode === "upload" && form.solutionUpload) {
+      nextSolutionDraw = form.solutionUpload;
+    } else if (visualMode === "draw" && form.solutionDraw) {
+      nextSolutionDraw = serializeSolutionDraw(form.solutionDraw);
+    } else if (form.solutionUpload) {
+      nextSolutionDraw = form.solutionUpload;
+    } else if (form.solutionDraw) {
+      nextSolutionDraw = serializeSolutionDraw(form.solutionDraw);
+    }
+
     setSaving(true);
     try {
       const saved = await personalQuestionsModel.savePersonalQuestion(
@@ -471,8 +712,10 @@ export function MyQuestionsView({
           choices: cleanedChoices,
           correct: Math.min(form.correct, cleanedChoices.length - 1),
           solution: form.solution.trim(),
+          solution_draw: nextSolutionDraw,
           label: form.label.trim(),
           submitForReview: form.is_public,
+          autoApprove: isAdmin,
         },
         userId,
         userEmail,
@@ -480,15 +723,21 @@ export function MyQuestionsView({
       );
 
       showToastSuccess(
-        saved.moderation_status === "pending"
-          ? "Submitted for Admin Review! Your question stays pending until an admin approves it."
-          : editingId
-            ? "Question updated successfully!"
-            : "Personal question saved to your Private Bank!"
+        saved.moderation_status === "approved"
+          ? "Published directly to the Community Question Bank!"
+          : saved.moderation_status === "pending"
+            ? "Submitted for Admin Review! Your question stays pending until an admin approves it."
+            : editingId
+              ? "Question updated successfully!"
+              : "Personal question saved to your Private Bank!"
       );
       resetCreator();
       await Promise.all([loadQuestions(), loadPendingQueue()]);
-      setActiveTab(saved.moderation_status === "pending" ? "published" : "private");
+      setActiveTab(
+        saved.moderation_status === "pending" || saved.moderation_status === "approved"
+          ? "published"
+          : "private"
+      );
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "Failed to save question.");
     } finally {
@@ -498,16 +747,22 @@ export function MyQuestionsView({
 
   const handleEdit = (q: PersonalQuestion) => {
     setErrorMsg("");
+    setUploadError("");
     setEditingId(q.id);
+    const parsedVisual = parseSolutionDrawValue(q.solution_draw);
+    const hasUploadedUrl = isImageUrlVisual(q.solution_draw);
     setForm({
       topic: q.topic || "numerical",
       question: q.question || "",
       choices: Array.isArray(q.choices) && q.choices.length >= 2 ? [...q.choices] : ["", "", "", ""],
       correct: typeof q.correct === "number" ? q.correct : 0,
       solution: q.solution || "",
+      solutionDraw: hasUploadedUrl ? null : parsedVisual,
+      solutionUpload: hasUploadedUrl ? String(q.solution_draw || "") : null,
       label: q.label || "",
       is_public: q.moderation_status === "pending" || q.moderation_status === "approved" || Boolean(q.is_public),
     });
+    setVisualMode(hasUploadedUrl ? "upload" : parsedVisual ? "draw" : null);
     setImportImage(null);
     setExtractError("");
     setExtractSuccess("");
@@ -539,8 +794,15 @@ export function MyQuestionsView({
         await personalQuestionsModel.makePrivate(q.id);
         showToastSuccess("Question moved back to your Private Bank.");
       } else {
-        await personalQuestionsModel.submitForReview(q.id);
-        showToastSuccess("Submitted for Admin Review! An admin will review it before public listing.");
+        const updated = await personalQuestionsModel.submitForReview(q.id, {
+          autoApprove: isAdmin,
+          reviewerEmail: userEmail || fullName,
+        });
+        showToastSuccess(
+          updated?.moderation_status === "approved"
+            ? "Question published directly to the Community Question Bank!"
+            : "Submitted for Admin Review! An admin will review it before public listing."
+        );
       }
       await Promise.all([loadQuestions(), loadPendingQueue()]);
     } catch (err: unknown) {
@@ -615,6 +877,7 @@ export function MyQuestionsView({
           choices: live.choices,
           correct: live.correct,
           solution: live.solution,
+          solutionDraw: parseSolutionDrawValue(live.solution_draw) ?? null,
         });
       } else {
         const prevSnap = existingSnapshotMap.get(qId);
@@ -696,6 +959,7 @@ export function MyQuestionsView({
         choices: q.choices,
         correct: q.correct,
         solution: q.solution,
+        solutionDraw: parseSolutionDrawValue(q.solution_draw) ?? null,
       })),
       timed: true,
       durationMinutes: Math.max(1, sourceList.length),
@@ -1253,19 +1517,20 @@ export function MyQuestionsView({
                   />
                 </div>
 
-                {activeTab !== "review" && onStartMiniMock && visibleList.length > 0 && (
+                {activeTab !== "review" && onStartMiniMock && (
                   <button
                     type="button"
+                    disabled={visibleList.length === 0}
                     onClick={() =>
                       handleLaunchQuickMiniMock(
                         visibleList,
                         `${activeTab === "private" ? "Private Bank" : "Submissions"} Mini Mock · ${visibleList.length} Items`
                       )
                     }
-                    className={`inline-flex min-h-[44px] w-full shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-qb-border bg-qb-surface px-4 text-xs font-semibold text-qb-heading hover:border-amber-500/45 hover:bg-amber-500/[0.1] hover:text-amber-300 @md:w-auto light:hover:border-amber-400 light:hover:bg-amber-50 light:hover:text-amber-800 ${tabButtonMotionClass}`}
+                    className={`inline-flex min-h-[44px] w-full shrink-0 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-qb-border bg-qb-surface px-4 text-xs font-semibold text-qb-heading hover:border-amber-500/45 hover:bg-amber-500/[0.1] hover:text-amber-300 disabled:opacity-45 disabled:cursor-not-allowed disabled:pointer-events-none @md:w-auto light:hover:border-amber-400 light:hover:bg-amber-50 light:hover:text-amber-800 ${tabButtonMotionClass}`}
                   >
                     <Play size={14} className="shrink-0 text-amber-400 light:text-amber-600" />
-                    <span>Quick Mini Mock ({visibleList.length})</span>
+                    <span className="tabular-nums">Quick Mini Mock ({visibleList.length})</span>
                   </button>
                 )}
               </div>
@@ -1459,9 +1724,11 @@ export function MyQuestionsView({
                                 ? "Make Private"
                                 : isPending
                                   ? "Withdraw Review"
-                                  : isRejected
-                                    ? "Resubmit for Review"
-                                    : "Submit for Review"}
+                                  : isAdmin
+                                    ? "Publish to Bank"
+                                    : isRejected
+                                      ? "Resubmit for Review"
+                                      : "Submit for Review"}
                             </span>
                           </button>
 
@@ -1562,15 +1829,37 @@ export function MyQuestionsView({
                       })}
                     </div>
 
-                    {/* Optional Step-by-Step Solution */}
-                    {q.solution && (
-                      <div className="rounded-xl border border-qb-border bg-qb-input p-3.5 text-[13.5px] leading-relaxed text-qb-mid">
-                        <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-amber-400 light:text-amber-700">
-                          Step-by-Step Solution
-                        </span>
-                        <MarkdownText text={q.solution} />
-                      </div>
-                    )}
+                    {/* Optional Step-by-Step Solution & Visual */}
+                    {(() => {
+                      const cardVisualUrl = resolveSolutionImageUrl(q.solution_draw);
+                      if (!q.solution && !cardVisualUrl) return null;
+                      return (
+                        <div className="rounded-xl border border-qb-border bg-qb-input p-3.5 text-[13.5px] leading-relaxed text-qb-mid">
+                          <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-amber-400 light:text-amber-700">
+                            Step-by-Step Solution
+                          </span>
+                          {q.solution && <MarkdownText text={q.solution} />}
+                          {cardVisualUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setExpandedVisualUrl(cardVisualUrl)}
+                              className="group mt-3 flex w-full cursor-pointer flex-col items-center gap-2 rounded-xl border border-qb-border bg-qb-surface p-2.5 transition-colors hover:border-amber-500/45"
+                              title="Click to inspect full-size visual solution"
+                            >
+                              <img
+                                src={cardVisualUrl}
+                                alt="Solution diagram or uploaded illustration"
+                                className="max-h-56 w-full rounded-lg bg-white object-contain"
+                              />
+                              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-qb-muted transition-colors group-hover:text-amber-400 light:group-hover:text-amber-700">
+                                <Maximize2 size={12} />
+                                <span>Click to expand visual</span>
+                              </span>
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     {/* Quiet Card Footer */}
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-qb-border/70 pt-3 text-xs tabular-nums text-qb-muted">
@@ -2666,6 +2955,233 @@ export function MyQuestionsView({
                 ariaLabel="Step-by-Step Solution"
               />
               {showSolutionSymbols && <SymbolToolbar richEditorRef={solutionEditorRef} />}
+
+              <div className="flex flex-col gap-2 pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-qb-mid">
+                    Visual Solution (Optional)
+                  </span>
+                  <div
+                    className="sol-tabs"
+                    aria-label="Additional visual content"
+                    style={{ marginLeft: 0 }}
+                  >
+                    <button
+                      type="button"
+                      className={`sol-tab${visualMode === "draw" ? " sol-on" : ""}`}
+                      onClick={() => {
+                        if (visualMode === "draw") {
+                          setVisualMode(null);
+                        } else {
+                          setVisualMode("draw");
+                          if (!form.solutionDraw) {
+                            handleOpenDrawModal();
+                          }
+                        }
+                      }}
+                    >
+                      <Pencil size={14} />
+                      <span>{form.solutionDraw ? "Whiteboard Diagram" : "Add Whiteboard"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={`sol-tab${visualMode === "upload" ? " sol-on" : ""}`}
+                      onClick={() => setVisualMode(visualMode === "upload" ? null : "upload")}
+                    >
+                      <Image size={14} />
+                      <span>{form.solutionUpload ? "Uploaded Image" : "Add Image"}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {visualMode === "draw" && (
+                  <div className="qb-draw-visual-section">
+                    {form.solutionDraw ? (
+                      <div className="qb-draw-preview-card">
+                        <div
+                          className="qb-draw-preview-media"
+                          onClick={handleOpenDrawModal}
+                          title="Click to open full-screen whiteboard studio"
+                        >
+                          {drawPreviewUrl ? (
+                            <img
+                              src={drawPreviewUrl}
+                              alt="Solution diagram snapshot"
+                              className="qb-draw-preview-img"
+                            />
+                          ) : (
+                            <div className="qb-draw-preview-placeholder">
+                              <Sparkles size={24} />
+                              <span>Diagram Attached</span>
+                            </div>
+                          )}
+                          <div className="qb-draw-preview-overlay">
+                            <Maximize2 size={16} />
+                            <span>Open Full Screen</span>
+                          </div>
+                        </div>
+
+                        <div className="qb-draw-preview-info">
+                          <div className="qb-draw-preview-meta">
+                            <span className="qb-draw-badge-pill">
+                              <span className="qb-draw-pulse-dot" />
+                              Whiteboard Attached
+                            </span>
+                            <span className="qb-draw-preview-hint">
+                              Rendered in solution view &amp; zoomable
+                            </span>
+                          </div>
+                          <h4 className="qb-draw-preview-title">Visual Solution Canvas</h4>
+                          <p className="qb-draw-preview-copy">
+                            This step-by-step diagram is saved with your question and visible during
+                            practice and mini mock reviews.
+                          </p>
+                          <div className="qb-draw-preview-actions">
+                            <button
+                              type="button"
+                              className="qb-draw-action-btn qb-draw-action-btn-edit"
+                              onClick={handleOpenDrawModal}
+                            >
+                              <Pencil size={14} />
+                              <span>Open Whiteboard Studio</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="qb-draw-action-btn qb-draw-action-btn-remove"
+                              onClick={() => setConfirmRemoveDraw(true)}
+                            >
+                              <Trash2 size={14} />
+                              <span>Remove</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="qb-draw-empty-card">
+                        <div className="qb-draw-empty-icon-wrap">
+                          <PenTool size={22} />
+                        </div>
+                        <div className="qb-draw-empty-content">
+                          <h4 className="qb-draw-empty-title">
+                            Visual Explanation &amp; Whiteboard Studio
+                          </h4>
+                          <p className="qb-draw-empty-desc">
+                            Sketch calculations, fraction steps, geometry angles, or tables using
+                            vector brushes, shapes, and math symbols.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          className="qb-draw-launch-btn"
+                          onClick={handleOpenDrawModal}
+                        >
+                          <Pencil size={14} />
+                          <span>Launch Whiteboard</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {visualMode === "upload" && (
+                  <div className="mt-2 flex flex-col gap-3">
+                    {form.solutionUpload ? (
+                      <div className="qb-upload-preview">
+                        <img
+                          src={form.solutionUpload}
+                          alt="Uploaded solution illustration"
+                          onClick={() => setExpandedVisualUrl(form.solutionUpload)}
+                          style={{ cursor: "zoom-in" }}
+                        />
+                        <button
+                          type="button"
+                          className="qb-upload-remove"
+                          aria-label="Remove uploaded image"
+                          title="Remove uploaded image"
+                          onClick={() => {
+                            setForm((f) => ({ ...f, solutionUpload: null }));
+                            setUploadError("");
+                            if (!form.solutionDraw) setVisualMode(null);
+                          }}
+                        >
+                          <X size={14} strokeWidth={2.5} />
+                        </button>
+                      </div>
+                    ) : (
+                      <label
+                        className="qb-upload-label"
+                        style={{
+                          opacity: uploadingImage ? 0.65 : 1,
+                          cursor: uploadingImage ? "wait" : "pointer",
+                        }}
+                      >
+                        {uploadingImage ? (
+                          <>
+                            <Loader size={30} className="qb-spinner" />
+                            <span>Uploading solution image...</span>
+                            <span>Please wait</span>
+                          </>
+                        ) : (
+                          <>
+                            <Image size={30} />
+                            <span>Click to upload a solution image or diagram</span>
+                            <span>PNG, JPG, WEBP, GIF (max 10MB)</span>
+                          </>
+                        )}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/jpg,image/webp,image/gif"
+                          className="hidden"
+                          disabled={uploadingImage}
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            const validation = validateImageFile(file);
+                            if (!validation.valid) {
+                              setUploadError(validation.error || "Invalid image file.");
+                              e.target.value = "";
+                              return;
+                            }
+                            setUploadingImage(true);
+                            setUploadError("");
+                            try {
+                              const { url } = await uploadImageToSupabase(
+                                file,
+                                "solutions",
+                                userId || "user"
+                              );
+                              setForm((f) => ({
+                                ...f,
+                                solutionUpload: url,
+                              }));
+                            } catch (err: unknown) {
+                              console.error("Personal question image upload failed:", err);
+                              setUploadError(
+                                err instanceof Error
+                                  ? err.message
+                                  : "Failed to upload image. Please try again."
+                              );
+                            } finally {
+                              setUploadingImage(false);
+                              e.target.value = "";
+                            }
+                          }}
+                        />
+                      </label>
+                    )}
+
+                    {uploadError && (
+                      <div
+                        role="alert"
+                        className="flex items-center gap-2.5 rounded-xl border border-rose-500/35 bg-rose-500/12 px-3.5 py-2.5 text-xs font-medium text-rose-200 light:border-rose-200 light:bg-rose-50 light:text-rose-800"
+                      >
+                        <AlertCircle size={15} className="shrink-0" />
+                        <span>{uploadError}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
 
             <button
@@ -2687,24 +3203,42 @@ export function MyQuestionsView({
                       : "border-qb-border bg-qb-surface text-qb-muted"
                   }`}
                 >
-                  {form.is_public ? <Clock size={17} /> : <Lock size={17} />}
+                  {form.is_public ? (
+                    isAdmin ? (
+                      <Globe size={17} />
+                    ) : (
+                      <Clock size={17} />
+                    )
+                  ) : (
+                    <Lock size={17} />
+                  )}
                 </span>
                 <span className="min-w-0 space-y-1">
                   <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-qb-heading">
-                    <span>Submit to Community Bank</span>
+                    <span>
+                      {isAdmin ? "Publish to Community Bank" : "Submit to Community Bank"}
+                    </span>
                     <span
                       className={`text-xs font-bold ${
                         form.is_public
-                          ? "text-amber-400 light:text-amber-700"
+                          ? isAdmin
+                            ? "text-emerald-400 light:text-emerald-700"
+                            : "text-amber-400 light:text-amber-700"
                           : "text-qb-muted"
                       }`}
                     >
-                      · {form.is_public ? "Pending Admin Review" : "Private Only"}
+                      ·{" "}
+                      {form.is_public
+                        ? isAdmin
+                          ? "Direct Publish"
+                          : "Pending Admin Review"
+                        : "Private Only"}
                     </span>
                   </span>
                   <span className="block text-xs leading-relaxed text-qb-mid">
-                    When enabled, your question enters the admin moderation queue and publishes
-                    with your attribution ({fullName}) once approved.
+                    {isAdmin
+                      ? `When enabled, your question publishes directly to the public Community Bank with your attribution (${fullName}) without waiting in the review queue.`
+                      : `When enabled, your question enters the admin moderation queue and publishes with your attribution (${fullName}) once approved.`}
                   </span>
                 </span>
               </div>
@@ -2744,7 +3278,11 @@ export function MyQuestionsView({
                 {saving ? (
                   <RefreshCw size={15} className="animate-spin" />
                 ) : form.is_public ? (
-                  <Send size={15} />
+                  isAdmin ? (
+                    <Globe size={15} />
+                  ) : (
+                    <Send size={15} />
+                  )
                 ) : (
                   <Plus size={15} />
                 )}
@@ -2752,7 +3290,11 @@ export function MyQuestionsView({
                   {saving
                     ? "Saving..."
                     : form.is_public
-                      ? "Submit for Admin Review"
+                      ? isAdmin
+                        ? editingId
+                          ? "Update & Publish"
+                          : "Publish to Community Bank"
+                        : "Submit for Admin Review"
                       : editingId
                         ? "Update Question"
                         : "Save Personal Question"}
@@ -2939,6 +3481,306 @@ export function MyQuestionsView({
           </div>
         </div>
       )}
+
+      {/* Full-Screen Whiteboard Studio Portal */}
+      {isDrawModalOpen &&
+        createPortal(
+          <div
+            className="qb-draw-studio-view"
+            role="region"
+            aria-label="Solution Whiteboard Studio"
+          >
+            <header className="qb-draw-studio-nav">
+              <div className="qb-draw-studio-nav-left">
+                <button
+                  type="button"
+                  className="qb-draw-studio-back-btn"
+                  onClick={handleDiscardClick}
+                  title="Return to Question Form (Esc)"
+                >
+                  <ArrowLeft size={16} />
+                  <span className="qb-draw-studio-btn-text">
+                    Back<span className="qb-draw-studio-btn-text-full"> to Question</span>
+                  </span>
+                </button>
+
+                <div className="qb-draw-studio-divider" />
+
+                <div className="qb-draw-studio-info">
+                  <div className="qb-draw-studio-title-line">
+                    <h2 className="qb-draw-studio-title">
+                      <span className="qb-draw-studio-title-full">
+                        Solution Whiteboard Studio
+                      </span>
+                      <span className="qb-draw-studio-title-short">Whiteboard</span>
+                    </h2>
+                    {currentTopicLabel && (
+                      <span
+                        className="qb-draw-studio-topic-label"
+                        title={`Exam Subject: ${currentTopicLabel}`}
+                      >
+                        · {currentTopicLabel}
+                      </span>
+                    )}
+                  </div>
+                  <span className="qb-draw-studio-sub">
+                    Vector workspace for math steps, formulas, and geometry
+                  </span>
+                </div>
+              </div>
+
+              <div className="qb-draw-studio-nav-right">
+                <button
+                  type="button"
+                  className={`qb-draw-studio-tool-btn${showModalLayers ? " is-active" : ""}`}
+                  onClick={() => setShowModalLayers((prev) => !prev)}
+                  aria-pressed={showModalLayers}
+                  aria-label={showModalLayers ? "Hide Layers Panel" : "Show Layers Panel"}
+                  title={showModalLayers ? "Hide Layers Panel" : "Show Layers Panel"}
+                >
+                  <Layers size={14} />
+                  <span>Layers</span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`qb-draw-studio-tool-btn qb-draw-studio-tool-fs${isBrowserFs ? " is-active" : ""}`}
+                  onClick={toggleBrowserFullscreen}
+                  aria-pressed={isBrowserFs}
+                  aria-label={isBrowserFs ? "Exit Window Fullscreen" : "Window Fullscreen"}
+                  title={isBrowserFs ? "Exit Window Fullscreen" : "Window Fullscreen"}
+                >
+                  {isBrowserFs ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+                  <span className="qb-draw-studio-tool-label">
+                    {isBrowserFs ? "Exit" : "Fullscreen"}
+                  </span>
+                </button>
+
+                <div className="qb-draw-studio-divider" />
+
+                <button
+                  type="button"
+                  className="qb-draw-studio-btn-save"
+                  onClick={handleApplyDraw}
+                  title="Save drawing and return to question (Ctrl+S)"
+                >
+                  <Check size={16} />
+                  <span>
+                    Save<span className="qb-draw-studio-btn-text-full"> &amp; Return</span>
+                  </span>
+                </button>
+              </div>
+            </header>
+
+            <main className="qb-draw-studio-body">
+              <div className="qb-draw-studio-canvas-area">
+                <DrawCanvas
+                  value={tempDraw}
+                  onChange={handleDrawChange}
+                  isStudioModal={true}
+                  layersHost={showModalLayers ? modalLayersHostEl : null}
+                  questionContext={{
+                    question: form.question,
+                    solution: form.solution,
+                    choices: form.choices,
+                    correct: form.correct,
+                    topic: form.topic,
+                    topicLabel: currentTopicLabel,
+                    label: form.label,
+                  }}
+                />
+              </div>
+
+              {showModalLayers && (
+                <aside className="qb-draw-studio-sidebar">
+                  <div className="qb-draw-studio-sidebar-header">
+                    <div className="qb-draw-studio-sidebar-title">
+                      <Layers size={14} />
+                      <span>Visual Layers</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="qb-draw-studio-sidebar-close"
+                      onClick={() => setShowModalLayers(false)}
+                      title="Hide Layers Sidebar"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                  <div ref={setModalLayersHostEl} className="qb-studio-layers-slot" />
+                </aside>
+              )}
+            </main>
+          </div>,
+          document.body
+        )}
+
+      {/* Discard Whiteboard Changes Modal */}
+      {showDiscardConfirm &&
+        createPortal(
+          <div
+            className="qb-modal-backdrop qb-discard-modal-overlay"
+            role="presentation"
+            onClick={() => setShowDiscardConfirm(false)}
+          >
+            <div
+              className="qb-modal-card qb-discard-modal-card"
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="mq-discard-modal-title"
+              aria-describedby="mq-discard-modal-desc"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="qb-discard-modal-header">
+                <div className="qb-discard-modal-icon-badge" aria-hidden="true">
+                  <AlertTriangle size={24} strokeWidth={2.4} />
+                </div>
+                <div className="qb-discard-modal-headings">
+                  <h3 id="mq-discard-modal-title" className="qb-discard-modal-title">
+                    Discard Whiteboard Changes?
+                  </h3>
+                  <p id="mq-discard-modal-desc" className="qb-discard-modal-desc">
+                    Are you sure you want to discard your changes? Unsaved shapes and drawing
+                    steps made in this session will be lost.
+                  </p>
+                </div>
+              </div>
+
+              <div className="qb-discard-modal-preview">
+                <div className="qb-discard-modal-preview-meta">
+                  <span className="qb-discard-modal-topic-pill">
+                    {currentTopicLabel || "Whiteboard Studio"}
+                  </span>
+                  <span className="qb-discard-modal-count-pill">
+                    <Layers size={12} />
+                    <span>
+                      {unsavedObjectCount > 0
+                        ? `${unsavedObjectCount} active element${unsavedObjectCount === 1 ? "" : "s"}`
+                        : "Unsaved diagram edits"}
+                    </span>
+                  </span>
+                </div>
+                <p className="qb-discard-modal-preview-text">
+                  Your previously saved diagram will stay intact.
+                </p>
+              </div>
+
+              <div className="qb-discard-modal-actions">
+                <button
+                  ref={cancelDiscardBtnRef}
+                  type="button"
+                  className="qb-discard-modal-btn qb-discard-modal-btn-cancel"
+                  onClick={() => setShowDiscardConfirm(false)}
+                >
+                  <ArrowLeft size={14} className="qb-btn-icon" />
+                  <span>Keep Editing</span>
+                </button>
+
+                <div className="qb-discard-modal-actions-right">
+                  <button
+                    type="button"
+                    className="qb-discard-modal-btn qb-discard-modal-btn-save"
+                    onClick={handleApplyDraw}
+                  >
+                    <Check size={14} className="qb-btn-icon" />
+                    <span>Save &amp; Return</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="qb-discard-modal-btn qb-discard-modal-btn-danger"
+                    onClick={handleConfirmDiscardDraw}
+                  >
+                    <Trash2 size={14} className="qb-btn-icon" />
+                    <span>Discard</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Remove Whiteboard Diagram Confirmation */}
+      {confirmRemoveDraw &&
+        createPortal(
+          <div
+            className="qb-modal-backdrop qb-delete-modal-overlay"
+            role="presentation"
+            onClick={() => setConfirmRemoveDraw(false)}
+          >
+            <div
+              className="qb-modal-card"
+              style={{ maxWidth: 380 }}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="mq-remove-draw-title"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h3 id="mq-remove-draw-title" className="qb-modal-title">
+                Remove drawing?
+              </h3>
+              <p className="qb-modal-text">
+                This will remove the whiteboard diagram from this question.
+              </p>
+              <div className="qb-modal-actions">
+                <button
+                  type="button"
+                  className="qb-modal-btn qb-modal-btn-cancel"
+                  onClick={() => setConfirmRemoveDraw(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="qb-modal-btn qb-modal-btn-danger"
+                  onClick={() => {
+                    setForm((f) => ({ ...f, solutionDraw: null }));
+                    if (!form.solutionUpload) setVisualMode(null);
+                    setConfirmRemoveDraw(false);
+                  }}
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Visual Image Lightbox */}
+      {expandedVisualUrl &&
+        createPortal(
+          <div
+            className="qb-modal-ov"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Expanded visual solution"
+            onClick={() => setExpandedVisualUrl(null)}
+          >
+            <button
+              type="button"
+              className="qb-modal-close"
+              onClick={(e) => {
+                e.stopPropagation();
+                setExpandedVisualUrl(null);
+              }}
+              aria-label="Close image preview"
+            >
+              <X size={24} />
+            </button>
+            <div className="qb-modal-content" onClick={(e) => e.stopPropagation()}>
+              <div className="qb-modal-scroll flex items-center justify-center p-4">
+                <img
+                  src={expandedVisualUrl}
+                  alt="Expanded visual solution"
+                  className="qb-modal-img max-h-[82dvh] max-w-full rounded-xl bg-white object-contain"
+                />
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

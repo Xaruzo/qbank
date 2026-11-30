@@ -1277,10 +1277,72 @@ export default function App() {
                 onClearRecentQuestions={() => clearRecentQuestions(user?.id)}
               />
             ) : view === "list" ? (
-              <div className="fu @container space-y-5">
+              <div className="fu @container space-y-3 sm:space-y-5">
                 {/* Structured Workspace Header & Bento Summary Hub */}
-                <section className="space-y-4" aria-label="Civil Service Reviewer Workspace">
-                  <div className="flex flex-col @[940px]:flex-row @[940px]:items-center @[940px]:justify-between gap-4 pb-5 border-b border-qb-border">
+                <section className="space-y-3 sm:space-y-4" aria-label="Civil Service Reviewer Workspace">
+                  {/* Mobile-Native Compact Header (< 640px) */}
+                  <div className="sm:hidden space-y-2.5 pb-3 border-b border-qb-border">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-amber-500/35 bg-amber-500/12 text-amber-400 light:border-amber-600/30 light:bg-amber-500/10 light:text-amber-700">
+                          <ShieldCheck size={16} aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0">
+                          <h1 className="text-[18px] font-extrabold tracking-tight text-qb-heading leading-tight truncate">
+                            Question Bank
+                          </h1>
+                          <div className="flex items-center gap-1.5 text-[11px] font-medium text-qb-muted tabular-nums">
+                            <span>CSC Reviewer</span>
+                            <span aria-hidden="true">·</span>
+                            <span>{qs.length} items</span>
+                            {refreshing && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span className="inline-flex items-center gap-1 text-qb-accent">
+                                  <RefreshCw size={10} className="animate-spin" aria-hidden="true" />
+                                  <span>Syncing</span>
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleGoTips()}
+                          className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-lg border border-qb-border bg-qb-surface px-2.5 py-1.5 text-xs font-semibold text-qb-heading active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                        >
+                          <Lightbulb size={13} className="text-qb-accent shrink-0" aria-hidden="true" />
+                          <span>Tips</span>
+                        </button>
+                        {canCreateQuestions && (
+                          <button
+                            type="button"
+                            onClick={handleAddQuestionAction}
+                            title="Add a new question to the bank"
+                            className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-lg border border-qb-border bg-qb-input px-2.5 py-1.5 text-xs font-semibold text-qb-heading active:scale-[0.98] cursor-pointer whitespace-nowrap"
+                          >
+                            <Plus size={13} className="text-qb-accent shrink-0" aria-hidden="true" />
+                            <span>Add</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleGoMockExam}
+                      className="inline-flex w-full min-h-[40px] items-center justify-center gap-2 rounded-xl bg-amber-500 px-3.5 py-2 text-[13px] font-bold text-[#070c18] active:scale-[0.99] transition-colors hover:bg-amber-400 cursor-pointer whitespace-nowrap"
+                    >
+                      <PlayCircle size={15} aria-hidden="true" />
+                      <span>Take Timed Mock Exam</span>
+                    </button>
+                  </div>
+
+                  {/* Tablet & Desktop Workspace Header (>= 640px) */}
+                  <div className="hidden sm:flex flex-col @[940px]:flex-row @[940px]:items-center @[940px]:justify-between gap-4 pb-5 border-b border-qb-border">
                     <div className="flex items-start gap-3.5 min-w-0 flex-1">
                       <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-500/35 bg-amber-500/12 text-amber-400 light:border-amber-600/30 light:bg-amber-500/10 light:text-amber-700 mt-0.5">
                         <ShieldCheck size={20} aria-hidden="true" />
@@ -1298,10 +1360,10 @@ export default function App() {
                             </>
                           )}
                         </div>
-                        <h1 className="mt-1 text-2xl sm:text-[28px] font-extrabold tracking-tight text-qb-heading leading-tight">
+                        <h1 className="mt-1 text-[28px] font-extrabold tracking-tight text-qb-heading leading-tight">
                           Question Bank Workspace
                         </h1>
-                        <p className="mt-1 max-w-2xl text-xs sm:text-sm text-qb-muted leading-relaxed">
+                        <p className="mt-1 max-w-2xl text-sm text-qb-muted leading-relaxed">
                           Practice authentic multiple-choice items, run official timed CSC simulations, and track subject mastery.
                         </p>
                       </div>
@@ -1311,7 +1373,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={handleGoMockExam}
-                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-xs sm:text-sm font-bold text-[#070c18] transition-colors hover:bg-amber-400 cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-bold text-[#070c18] transition-colors hover:bg-amber-400 cursor-pointer whitespace-nowrap"
                       >
                         <PlayCircle size={16} aria-hidden="true" />
                         <span>Take Timed Mock Exam</span>
@@ -1319,7 +1381,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => handleGoTips()}
-                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-qb-border bg-qb-surface px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-qb-heading transition-colors hover:border-qb-border-hover hover:bg-qb-surface-hover cursor-pointer whitespace-nowrap"
+                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-qb-border bg-qb-surface px-3.5 py-2.5 text-sm font-semibold text-qb-heading transition-colors hover:border-qb-border-hover hover:bg-qb-surface-hover cursor-pointer whitespace-nowrap"
                       >
                         <Lightbulb size={16} className="text-qb-accent" aria-hidden="true" />
                         <span>Study Tips</span>
@@ -1329,7 +1391,7 @@ export default function App() {
                           type="button"
                           onClick={handleAddQuestionAction}
                           title="Add a new question to the bank"
-                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-qb-border bg-qb-input px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-qb-heading transition-colors hover:border-amber-500/45 hover:bg-qb-surface-hover cursor-pointer whitespace-nowrap"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-qb-border bg-qb-input px-3.5 py-2.5 text-sm font-semibold text-qb-heading transition-colors hover:border-amber-500/45 hover:bg-qb-surface-hover cursor-pointer whitespace-nowrap"
                         >
                           <Plus size={15} className="text-qb-accent" aria-hidden="true" />
                           <span>Add Question</span>
@@ -1339,44 +1401,46 @@ export default function App() {
                   </div>
 
                   {/* Bento Metric Tiles + Official CSC Exam Presets */}
-                  <div className="grid grid-cols-1 @[920px]:grid-cols-12 gap-3.5 items-stretch">
-                    <div className="@[920px]:col-span-7 grid grid-cols-2 gap-3" aria-label="Question Bank Summary">
+                  <div className="grid grid-cols-1 @[920px]:grid-cols-12 gap-2.5 sm:gap-3.5 items-stretch">
+                    <div className="@[920px]:col-span-7 grid grid-cols-2 gap-2 sm:gap-3" aria-label="Question Bank Summary">
                       {/* Tile 1: Total Questions */}
-                      <div className="relative overflow-hidden rounded-2xl border border-qb-border bg-qb-surface p-4 flex flex-col justify-between gap-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-qb-muted">
-                            Question Bank
+                      <div className="relative overflow-hidden rounded-xl sm:rounded-2xl border border-qb-border bg-qb-surface p-2.5 sm:p-4 flex flex-col justify-between gap-1.5 sm:gap-2">
+                        <div className="flex items-center justify-between gap-1.5 sm:gap-2">
+                          <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.04em] sm:tracking-[0.06em] text-qb-muted whitespace-nowrap truncate">
+                            <span className="sm:hidden">Total Bank</span>
+                            <span className="hidden sm:inline">Question Bank</span>
                           </span>
-                          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/12 text-amber-400 light:text-amber-700">
-                            <Layers size={14} aria-hidden="true" />
+                          <span className="inline-flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/12 text-amber-400 light:text-amber-700">
+                            <Layers size={13} aria-hidden="true" />
                           </span>
                         </div>
                         <div>
-                          <div className="text-2xl sm:text-[28px] font-extrabold leading-none text-qb-heading tabular-nums">
+                          <div className="text-xl sm:text-[28px] font-extrabold leading-none text-qb-heading tabular-nums">
                             <CountUp end={qs.length} duration={1100} />
                           </div>
-                          <div className="mt-1.5 text-xs font-medium text-qb-muted">
-                            <span className="font-semibold text-qb-mid tabular-nums">{activeTopicCount}</span> of 5 subjects active
+                          <div className="mt-1 sm:mt-1.5 text-[11px] sm:text-xs font-medium text-qb-muted truncate">
+                            <span className="font-semibold text-qb-mid tabular-nums">{activeTopicCount}</span> of 5 subjects
+                            <span className="hidden sm:inline"> active</span>
                           </div>
                         </div>
                       </div>
 
                       {/* Tile 2: Daily Study Goal */}
-                      <div className="relative overflow-hidden rounded-2xl border border-qb-border bg-qb-surface p-4 flex flex-col justify-between gap-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-qb-muted">
+                      <div className="relative overflow-hidden rounded-xl sm:rounded-2xl border border-qb-border bg-qb-surface p-2.5 sm:p-4 flex flex-col justify-between gap-1.5 sm:gap-2">
+                        <div className="flex items-center justify-between gap-1.5 sm:gap-2">
+                          <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.04em] sm:tracking-[0.06em] text-qb-muted whitespace-nowrap truncate">
                             Today&apos;s Goal
                           </span>
-                          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-sky-400/30 bg-sky-400/12 text-sky-400 light:text-sky-700">
-                            <Flame size={14} aria-hidden="true" />
+                          <span className="inline-flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-lg border border-sky-400/30 bg-sky-400/12 text-sky-400 light:text-sky-700">
+                            <Flame size={13} aria-hidden="true" />
                           </span>
                         </div>
-                        <div className="space-y-2">
-                          <div className="flex items-baseline gap-1.5">
-                            <span className="text-2xl sm:text-[28px] font-extrabold leading-none text-qb-heading tabular-nums">
+                        <div className="space-y-1.5 sm:space-y-2">
+                          <div className="flex items-baseline gap-1 sm:gap-1.5">
+                            <span className="text-xl sm:text-[28px] font-extrabold leading-none text-qb-heading tabular-nums">
                               <CountUp end={todayAnsweredCount} duration={700} />
                             </span>
-                            <span className="text-sm font-semibold text-qb-muted tabular-nums">
+                            <span className="text-xs sm:text-sm font-semibold text-qb-muted tabular-nums">
                               / {dailyStudyGoal}
                             </span>
                           </div>
@@ -1408,48 +1472,55 @@ export default function App() {
                           }
                         }}
                         aria-pressed={favoriteOnly}
-                        className={`relative overflow-hidden rounded-2xl border p-4 flex flex-col justify-between gap-2 text-left transition-colors cursor-pointer ${
+                        className={`relative overflow-hidden rounded-xl sm:rounded-2xl border p-2.5 sm:p-4 flex flex-col justify-between gap-1.5 sm:gap-2 text-left transition-colors cursor-pointer ${
                           favoriteOnly
                             ? "border-amber-500/60 bg-amber-500/[0.08] light:border-amber-600/55"
                             : "border-qb-border bg-qb-surface hover:border-qb-border-hover hover:bg-qb-surface-hover"
                         }`}
                       >
-                        <div className="flex items-center justify-between gap-2 w-full">
-                          <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-qb-muted">
-                            Starred Items
+                        <div className="flex items-center justify-between gap-1.5 sm:gap-2 w-full">
+                          <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.04em] sm:tracking-[0.06em] text-qb-muted whitespace-nowrap truncate">
+                            <span className="sm:hidden">Starred</span>
+                            <span className="hidden sm:inline">Starred Items</span>
                           </span>
-                          <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/12 text-amber-400 light:text-amber-700">
-                            <Star size={14} fill={favoriteOnly ? "currentColor" : "none"} aria-hidden="true" />
+                          <span className="inline-flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/12 text-amber-400 light:text-amber-700">
+                            <Star size={13} fill={favoriteOnly ? "currentColor" : "none"} aria-hidden="true" />
                           </span>
                         </div>
                         <div>
-                          <div className="text-2xl sm:text-[28px] font-extrabold leading-none text-qb-heading tabular-nums">
+                          <div className="text-xl sm:text-[28px] font-extrabold leading-none text-qb-heading tabular-nums">
                             <CountUp end={favoriteCount} duration={950} />
                           </div>
-                          <div className="mt-1.5 text-xs font-medium text-qb-muted">
-                            {favoriteOnly ? "Filtering starred items" : "Click to focus starred"}
+                          <div className="mt-1 sm:mt-1.5 text-[11px] sm:text-xs font-medium text-qb-muted truncate">
+                            <span className="sm:hidden">
+                              {favoriteOnly ? "Active filter" : "Tap to filter"}
+                            </span>
+                            <span className="hidden sm:inline">
+                              {favoriteOnly ? "Filtering starred items" : "Click to focus starred"}
+                            </span>
                           </div>
                         </div>
                       </button>
 
                       {/* Tile 4: Exam Countdown or Bank Mastery */}
-                      <div className="relative overflow-hidden rounded-2xl border border-qb-border bg-qb-surface p-4 flex flex-col justify-between gap-2">
+                      <div className="relative overflow-hidden rounded-xl sm:rounded-2xl border border-qb-border bg-qb-surface p-2.5 sm:p-4 flex flex-col justify-between gap-1.5 sm:gap-2">
                         {daysUntilExam !== null && daysUntilExam >= 0 ? (
                           <>
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-qb-muted">
-                                Exam Countdown
+                            <div className="flex items-center justify-between gap-1.5 sm:gap-2">
+                              <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.04em] sm:tracking-[0.06em] text-qb-muted whitespace-nowrap truncate">
+                                <span className="sm:hidden">Exam Date</span>
+                                <span className="hidden sm:inline">Exam Countdown</span>
                               </span>
-                              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-emerald-400/30 bg-emerald-400/12 text-emerald-400 light:text-emerald-700">
-                                <Calendar size={14} aria-hidden="true" />
+                              <span className="inline-flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-lg border border-emerald-400/30 bg-emerald-400/12 text-emerald-400 light:text-emerald-700">
+                                <Calendar size={13} aria-hidden="true" />
                               </span>
                             </div>
                             <div>
-                              <div className="text-2xl sm:text-[28px] font-extrabold leading-none text-qb-heading tabular-nums">
+                              <div className="text-xl sm:text-[28px] font-extrabold leading-none text-qb-heading tabular-nums">
                                 {daysUntilExam === 0 ? "Today" : `${daysUntilExam}d`}
                               </div>
-                              <div className="mt-1.5 text-xs font-medium text-qb-muted">
-                                {daysUntilExam === 0 ? "Exam Day" : "Remaining"}
+                              <div className="mt-1 sm:mt-1.5 text-[11px] sm:text-xs font-medium text-qb-muted truncate">
+                                {daysUntilExam === 0 ? "Exam Day" : "Left"}
                                 <span aria-hidden="true"> · </span>
                                 <span className="tabular-nums">{masteryCounts.mastered}</span> mastered
                               </div>
@@ -1457,20 +1528,21 @@ export default function App() {
                           </>
                         ) : (
                           <>
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-qb-muted">
-                                Bank Mastery
+                            <div className="flex items-center justify-between gap-1.5 sm:gap-2">
+                              <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.04em] sm:tracking-[0.06em] text-qb-muted whitespace-nowrap truncate">
+                                <span className="sm:hidden">Mastery</span>
+                                <span className="hidden sm:inline">Bank Mastery</span>
                               </span>
-                              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-emerald-400/30 bg-emerald-400/12 text-emerald-400 light:text-emerald-700">
-                                <CheckCircle2 size={14} aria-hidden="true" />
+                              <span className="inline-flex h-6 w-6 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-lg border border-emerald-400/30 bg-emerald-400/12 text-emerald-400 light:text-emerald-700">
+                                <CheckCircle2 size={13} aria-hidden="true" />
                               </span>
                             </div>
-                            <div className="space-y-2">
-                              <div className="flex items-baseline gap-1.5">
-                                <span className="text-2xl sm:text-[28px] font-extrabold leading-none text-qb-heading tabular-nums">
+                            <div className="space-y-1.5 sm:space-y-2">
+                              <div className="flex items-baseline gap-1 sm:gap-1.5">
+                                <span className="text-xl sm:text-[28px] font-extrabold leading-none text-qb-heading tabular-nums">
                                   <CountUp end={masteryCounts.mastered} duration={700} />
                                 </span>
-                                <span className="text-xs font-semibold text-qb-muted tabular-nums">
+                                <span className="text-[11px] sm:text-xs font-semibold text-qb-muted tabular-nums truncate">
                                   / {qs.length} ({qs.length > 0 ? Math.round((masteryCounts.mastered / qs.length) * 100) : 0}%)
                                 </span>
                               </div>
@@ -1494,13 +1566,13 @@ export default function App() {
                     </div>
 
                     {/* Official CSC Exam Formats Bento Launcher */}
-                    <div className="@[920px]:col-span-5 relative overflow-hidden rounded-2xl border border-qb-border bg-qb-surface p-4 sm:p-5 flex flex-col justify-between gap-3">
-                      <div className="flex items-start justify-between gap-3">
+                    <div className="@[920px]:col-span-5 relative overflow-hidden rounded-xl sm:rounded-2xl border border-qb-border bg-qb-surface p-3 sm:p-5 flex flex-col justify-between gap-2.5 sm:gap-3">
+                      <div className="flex items-center sm:items-start justify-between gap-3">
                         <div>
-                          <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-qb-accent">
+                          <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.08em] text-qb-accent">
                             CSC Exam Presets
                           </div>
-                          <h2 className="mt-0.5 text-base font-bold text-qb-heading">
+                          <h2 className="mt-0.5 text-[15px] sm:text-base font-bold text-qb-heading">
                             Official Test Formats
                           </h2>
                         </div>
@@ -1516,11 +1588,11 @@ export default function App() {
                       </div>
 
                       <div className="divide-y divide-qb-border rounded-xl border border-qb-border bg-qb-input">
-                        <div className="flex items-center justify-between gap-3 px-3.5 py-3">
+                        <div className="flex items-center justify-between gap-2.5 px-3 py-2.5 sm:px-3.5 sm:py-3">
                           <div className="min-w-0">
-                            <div className="text-sm font-bold text-qb-heading">Professional Level</div>
-                            <div className="mt-0.5 text-xs text-qb-muted tabular-nums">
-                              170 items · 3h 10m · 80% passing
+                            <div className="text-[13px] sm:text-sm font-bold text-qb-heading truncate">Professional Level</div>
+                            <div className="mt-0.5 text-[11px] sm:text-xs text-qb-muted tabular-nums truncate">
+                              170 items · 3h 10m · 80% pass
                             </div>
                           </div>
                           <button
@@ -1532,18 +1604,18 @@ export default function App() {
                                 handleStartExam("professional");
                               }
                             }}
-                            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-[#070c18] transition-colors hover:bg-amber-400 cursor-pointer"
+                            className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-500 px-2.5 py-1.5 sm:px-3 text-xs font-bold text-[#070c18] transition-colors hover:bg-amber-400 cursor-pointer"
                           >
                             <span>Start</span>
                             <ArrowRight size={13} aria-hidden="true" />
                           </button>
                         </div>
 
-                        <div className="flex items-center justify-between gap-3 px-3.5 py-3">
+                        <div className="flex items-center justify-between gap-2.5 px-3 py-2.5 sm:px-3.5 sm:py-3">
                           <div className="min-w-0">
-                            <div className="text-sm font-bold text-qb-heading">Subprofessional Level</div>
-                            <div className="mt-0.5 text-xs text-qb-muted tabular-nums">
-                              165 items · 2h 40m · 80% passing
+                            <div className="text-[13px] sm:text-sm font-bold text-qb-heading truncate">Subprofessional Level</div>
+                            <div className="mt-0.5 text-[11px] sm:text-xs text-qb-muted tabular-nums truncate">
+                              165 items · 2h 40m · 80% pass
                             </div>
                           </div>
                           <button
@@ -1555,7 +1627,7 @@ export default function App() {
                                 handleStartExam("subprofessional");
                               }
                             }}
-                            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-qb-border bg-qb-surface px-3 py-1.5 text-xs font-bold text-qb-heading transition-colors hover:border-amber-500/50 hover:bg-qb-surface-hover cursor-pointer"
+                            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-qb-border bg-qb-surface px-2.5 py-1.5 sm:px-3 text-xs font-bold text-qb-heading transition-colors hover:border-amber-500/50 hover:bg-qb-surface-hover cursor-pointer"
                           >
                             <span>Start</span>
                             <ArrowRight size={13} aria-hidden="true" />

@@ -158,7 +158,12 @@ export default function MockExam({
   const [quickTopic, setQuickTopic] = useState<string>("all");
   const [quickTimed, setQuickTimed] = useState<boolean>(true);
   const metersReady = useMeterReady(true);
-  const [historyViewMode, setHistoryViewMode] = useState<"table" | "grid">(() => {
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window !== "undefined" && window.matchMedia
+      ? window.matchMedia("(max-width: 639px)").matches
+      : false
+  );
+  const [desktopHistoryViewMode, setDesktopHistoryViewMode] = useState<"table" | "grid">(() => {
     try {
       const saved = window.localStorage?.getItem("qbank-mock-history-view");
       return saved === "grid" ? "grid" : "table";
@@ -166,9 +171,34 @@ export default function MockExam({
       return "table";
     }
   });
+  const [mobileHistoryOverride, setMobileHistoryOverride] = useState<"table" | "grid" | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mql = window.matchMedia("(max-width: 639px)");
+    const sync = () => {
+      setIsMobileViewport(mql.matches);
+      setMobileHistoryOverride(null);
+    };
+    sync();
+    if (mql.addEventListener) mql.addEventListener("change", sync);
+    else mql.addListener(sync);
+    return () => {
+      if (mql.removeEventListener) mql.removeEventListener("change", sync);
+      else mql.removeListener(sync);
+    };
+  }, []);
+
+  const historyViewMode: "table" | "grid" = isMobileViewport
+    ? (mobileHistoryOverride ?? "grid")
+    : desktopHistoryViewMode;
 
   const handleHistoryViewChange = (mode: "table" | "grid") => {
-    setHistoryViewMode(mode);
+    if (isMobileViewport) {
+      setMobileHistoryOverride(mode);
+      return;
+    }
+    setDesktopHistoryViewMode(mode);
     try {
       window.localStorage?.setItem("qbank-mock-history-view", mode);
     } catch {
@@ -764,22 +794,22 @@ export default function MockExam({
       )}
 
       {/* History of Saved Attempts */}
-      <section className="qb-mock-history" aria-label="Saved Attempts History">
-        <div className="rounded-2xl border border-qb-border bg-qb-surface p-4 sm:p-5 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-              <div className="text-[11px] font-bold uppercase tracking-[0.08em] text-qb-accent">
+      <section className="qb-mock-history min-w-0 w-full" aria-label="Saved Attempts History">
+        <div className="min-w-0 w-full rounded-xl sm:rounded-2xl border border-qb-border bg-qb-surface p-3 sm:p-5 space-y-3 sm:space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 min-w-0">
+            <div className="min-w-0">
+              <div className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-[0.08em] text-qb-accent">
                 Saved Attempts
               </div>
-              <h2 className="mt-0.5 text-lg sm:text-xl font-bold text-qb-heading">
+              <h2 className="mt-0.5 text-base sm:text-xl font-bold text-qb-heading">
                 History &amp; Presets
               </h2>
-              <p className="mt-0.5 text-xs sm:text-sm text-qb-muted">
+              <p className="mt-0.5 text-xs sm:text-sm text-qb-muted leading-snug">
                 Open past sessions to inspect score changes, unanswered items, and pacing over time.
               </p>
             </div>
 
-            <div className="flex items-center gap-2.5 self-start sm:self-center shrink-0">
+            <div className="flex items-center justify-between sm:justify-end gap-2.5 w-full sm:w-auto shrink-0">
               <span className="text-xs font-semibold text-qb-muted tabular-nums">
                 {isHistoryLoading ? "Loading..." : `${sortedHistory.length} total`}
               </span>
@@ -942,7 +972,7 @@ export default function MockExam({
               </table>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 max-h-[760px] overflow-y-auto pr-0.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-3.5 max-h-[680px] sm:max-h-[760px] overflow-y-auto pr-0.5">
               {sortedHistory.map((attempt, index) => {
                 const attemptNum = sortedHistory.length - index;
                 const passed = (attempt.scorePercent || 0) >= 80;
@@ -967,7 +997,7 @@ export default function MockExam({
                     key={attempt.id}
                     type="button"
                     onClick={() => onOpenAttempt(attempt.id)}
-                    className="group rounded-2xl border border-qb-border bg-qb-input p-4 flex flex-col justify-between gap-3 text-left transition-colors hover:border-amber-500/45 hover:bg-qb-surface-hover cursor-pointer"
+                    className="group min-w-0 rounded-xl sm:rounded-2xl border border-qb-border bg-qb-input p-3 sm:p-4 flex flex-col justify-between gap-2.5 sm:gap-3 text-left transition-colors hover:border-amber-500/45 hover:bg-qb-surface-hover cursor-pointer"
                   >
                     <div className="space-y-2 w-full">
                       <div className="flex items-start justify-between gap-2">

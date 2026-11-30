@@ -2355,19 +2355,22 @@ export default function ReelsPage({
                 />
               </div>
 
-              {hasActiveSearchOrTopic && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTopicFilter("all");
-                    setSearch("");
-                    scrollToReelIndex(0, "auto");
-                  }}
-                  className="h-[34px] shrink-0 rounded-lg border border-qb-border bg-qb-input px-2 text-[11px] font-semibold text-qb-muted hover:text-qb-heading cursor-pointer"
-                >
-                  Clear
-                </button>
-              )}
+              <button
+                type="button"
+                disabled={!hasActiveSearchOrTopic}
+                onClick={() => {
+                  setTopicFilter("all");
+                  setSearch("");
+                  scrollToReelIndex(0, "auto");
+                }}
+                className={`h-[34px] shrink-0 rounded-lg border border-qb-border bg-qb-input px-2 text-[11px] font-semibold transition-colors ${
+                  hasActiveSearchOrTopic
+                    ? "text-qb-muted hover:text-qb-heading cursor-pointer"
+                    : "text-qb-muted/40 opacity-50 cursor-not-allowed"
+                }`}
+              >
+                Clear
+              </button>
             </div>
           </div>
         )}

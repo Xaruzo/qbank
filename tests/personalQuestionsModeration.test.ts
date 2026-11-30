@@ -119,4 +119,78 @@ describe("personalQuestionsModel moderation workflow", () => {
     expect(withdrawn?.moderation_status).toBe("private");
     expect(withdrawn?.is_public).toBe(false);
   });
+
+  it("persists whiteboard JSON and uploaded image URLs in solution_draw", async () => {
+    const { personalQuestionsModel, normalizePersonalQuestion } = await loadModel();
+    const { parseSolutionDrawValue, resolveSolutionImageUrl } = await import(
+      "../src/utils/solutionVisual"
+    );
+
+    const drawPayload = {
+      state: { version: "5.3.0", objects: [{ type: "path" }] },
+      dataURL: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR4nGNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=",
+    };
+
+    const withDraw = await personalQuestionsModel.savePersonalQuestion(
+      {
+        topic: "numerical",
+        question: "Diagram question",
+        choices: ["1", "2", "3", "4"],
+        correct: 1,
+        solution_draw: JSON.stringify(drawPayload),
+      },
+      "local_user",
+      "user@example.com",
+      "Reviewer"
+    );
+
+    expect(typeof withDraw.solution_draw).toBe("string");
+    expect(parseSolutionDrawValue(withDraw.solution_draw)).toEqual(drawPayload);
+    expect(resolveSolutionImageUrl(withDraw.solution_draw)).toBe(drawPayload.dataURL);
+
+    const withUpload = normalizePersonalQuestion({
+      id: "pq_upload",
+      solution_draw: "https://example.supabase.co/storage/v1/object/public/question-images/solutions/u1/chart.png",
+    });
+    expect(resolveSolutionImageUrl(withUpload.solution_draw)).toBe(
+      "https://example.supabase.co/storage/v1/object/public/question-images/solutions/u1/chart.png"
+    );
+  });
+
+  it("auto-approves trusted admin submissions directly without entering the pending queue", async () => {
+    const { personalQuestionsModel } = await loadModel();
+
+    const directPublished = await personalQuestionsModel.savePersonalQuestion(
+      {
+        topic: "general",
+        question: "Which branch interprets the Constitution?",
+        choices: ["Executive", "Legislative", "Judicial", "Electoral"],
+        correct: 2,
+        submitForReview: true,
+        autoApprove: true,
+      },
+      "local_user",
+      "superadmin@example.com",
+      "Superadmin"
+    );
+
+    expect(directPublished.moderation_status).toBe("approved");
+    expect(directPublished.is_public).toBe(true);
+    expect(directPublished.shared_at).toBeTruthy();
+
+    const pendingQueue = await personalQuestionsModel.getPendingReviewQuestions();
+    expect(pendingQueue.map((item) => item.id)).not.toContain(directPublished.id);
+
+    const madePrivate = await personalQuestionsModel.makePrivate(directPublished.id);
+    expect(madePrivate?.moderation_status).toBe("private");
+
+    const republished = await personalQuestionsModel.submitForReview(directPublished.id, {
+      autoApprove: true,
+      reviewerEmail: "superadmin@example.com",
+    });
+    expect(republished?.moderation_status).toBe("approved");
+    expect(republished?.is_public).toBe(true);
+  });
 });
+
+

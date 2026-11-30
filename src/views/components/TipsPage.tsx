@@ -591,29 +591,36 @@ export default function TipsPage({
               )}
             </div>
 
-            <button
-              type="button"
-              className={`qb-filter-toggle-btn${showFilters ? " active" : ""}`}
-              onClick={() => setShowFilters(!showFilters)}
-            >
-              <Filter size={15} />
-              <span>Filter Options</span>
-              {activeFiltersCount > 0 && (
-                <span className="qb-filter-badge">{activeFiltersCount}</span>
-              )}
-            </button>
+            <div className="inline-flex items-center gap-2 flex-nowrap">
+              <button
+                type="button"
+                className={`qb-filter-toggle-btn${showFilters ? " active" : ""}`}
+                onClick={() => setShowFilters(!showFilters)}
+              >
+                <Filter size={15} />
+                <span>Filter Options</span>
+                {activeFiltersCount > 0 && (
+                  <span className="qb-filter-badge">{activeFiltersCount}</span>
+                )}
+              </button>
 
-            {activeFiltersCount > 0 && (
               <button
                 type="button"
                 className="qb-filter-reset-btn"
                 onClick={handleResetFilters}
-                title="Reset all active search & filters"
+                disabled={activeFiltersCount === 0}
+                title={
+                  activeFiltersCount > 0
+                    ? "Reset all active search & filters"
+                    : "No active filters to reset"
+                }
               >
                 <RotateCcw size={12} />
-                <span>Reset ({activeFiltersCount})</span>
+                <span className="tabular-nums">
+                  {activeFiltersCount > 0 ? `Reset (${activeFiltersCount})` : "Reset"}
+                </span>
               </button>
-            )}
+            </div>
           </div>
 
           <label className="qb-search-box qb-tips-search-box">

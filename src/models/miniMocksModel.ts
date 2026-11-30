@@ -13,6 +13,8 @@ export interface MiniMockQuestionSnapshot {
   choices: string[];
   correct: number;
   solution?: string;
+  solutionDraw?: unknown;
+  solution_draw?: string | null;
 }
 
 export interface PersonalMiniMock {

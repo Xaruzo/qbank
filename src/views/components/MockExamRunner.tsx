@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Flag, X, Check, Sear
 import MarkdownText from "./MarkdownText";
 import { LETTERS, TOPICS } from "../../constants/appConstants";
 import { calculateExamMetrics } from "../../utils/mockExamAnalytics";
+import { resolveSolutionImageUrl } from "../../utils/solutionVisual";
 import usePlainTextCopy from "../../utils/usePlainTextCopy";
 
 const formatClock = (ms) => {
@@ -177,7 +178,7 @@ export default function MockExamRunner({
     });
   };
   const pick = currentId ? (exam.answers[currentId] ?? null) : null;
-  const solImg = q?.solutionDraw ? (typeof q.solutionDraw === "string" ? q.solutionDraw : q.solutionDraw.dataURL) : q?.solutionUpload || null;
+  const solImg = resolveSolutionImageUrl(q?.solutionDraw ?? q?.solution_draw, q?.solutionUpload ?? q?.solution_upload);
   const totalCount = Number.isFinite(exam.totalCount) ? exam.totalCount : exam.orderIds.length;
   const reviewMap = exam.review || {};
   const isMarkedReview = currentId ? !!reviewMap[currentId] : false;
@@ -855,7 +856,7 @@ export default function MockExamRunner({
                 })}
               </div>
 
-              {showReview && (q.solution || q.solutionDraw || q.solutionUpload) && !showSol && (
+              {showReview && (q.solution || solImg) && !showSol && (
                 <button
                   type="button"
                   className="qb-reveal"
@@ -868,7 +869,7 @@ export default function MockExamRunner({
                 </button>
               )}
 
-              {showReview && showSol && (q.solution || q.solutionDraw || q.solutionUpload) && (
+              {showReview && showSol && (q.solution || solImg) && (
                 <div className="qb-sol qb-sol-enhanced">
                   <div className="qb-sol-header">
                     <div className="qb-sol-title">
@@ -905,7 +906,7 @@ export default function MockExamRunner({
                     </div>
                   )}
 
-                  {(q.solutionDraw || q.solutionUpload) && (
+                  {solImg && (
                     <div className="qb-sol-media-box" onClick={() => { setExpanded(true); setExpandedZoom(1); }}>
                       <img
                         src={solImg}
@@ -934,10 +935,13 @@ export default function MockExamRunner({
                     type="button"
                     className="qb-exam-navbtn-mistake"
                     onClick={goPrevMistake}
+                    aria-label="Previous Mistake"
                     title="Jump to previous incorrect/skipped question"
                   >
                     <ChevronLeft size={14} />
-                    <span>Prev Mistake</span>
+                    <span>
+                      Prev<span className="hidden min-[360px]:inline"> Mistake</span>
+                    </span>
                   </button>
                   <span className="qb-exam-nav-mistake-count tabular-nums">
                     {metrics.wrongCount + metrics.unansweredCount}{" "}
@@ -947,9 +951,12 @@ export default function MockExamRunner({
                     type="button"
                     className="qb-exam-navbtn-mistake"
                     onClick={goNextMistake}
+                    aria-label="Next Mistake"
                     title="Jump to next incorrect/skipped question"
                   >
-                    <span>Next Mistake</span>
+                    <span>
+                      Next<span className="hidden min-[360px]:inline"> Mistake</span>
+                    </span>
                     <ChevronRight size={14} />
                   </button>
                 </div>
