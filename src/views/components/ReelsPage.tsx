@@ -20,11 +20,13 @@ import {
   ExternalLink,
   Search,
   X,
-  Sparkles,
+  Loader2,
   Trash2,
   ArrowRight,
   Target,
   Clock,
+  ChevronUp,
+  ChevronDown,
   Upload,
   Link2,
   Layers,
@@ -584,7 +586,11 @@ function ReelStageCard({
       )}
 
       {/* Top Metadata & Audio Controls Scrim */}
-      <div className="pointer-events-none absolute top-0 left-0 right-0 z-20 bg-gradient-to-b from-black/85 via-black/45 to-transparent px-4 pt-6 pb-8">
+      <div
+        className={`pointer-events-none absolute top-0 left-0 right-0 z-20 bg-gradient-to-b from-black/85 via-black/45 to-transparent px-4 ${
+          reel.sourceType === "lesson" ? "pt-6 pb-8" : "pt-3.5 pb-6"
+        }`}
+      >
         <div className="pointer-events-auto flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2 text-xs text-slate-200">
             {isLiveNow && (
@@ -686,7 +692,7 @@ function ReelStageCard({
             </div>
           ) : !resolvedVideoSrc ? (
             <div className="flex flex-col items-center justify-center gap-2 px-6 text-center text-slate-300">
-              <Clapperboard size={24} className="animate-pulse text-amber-400" />
+              <Loader2 size={22} className="animate-spin text-amber-400" />
               <p className="text-xs font-medium text-slate-300">Loading video clip…</p>
             </div>
           ) : (
@@ -958,7 +964,7 @@ function ReelStageCard({
               <button
                 type="button"
                 onClick={() => onOpenCompanion("quiz")}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20 transition-colors cursor-pointer"
+                className="lg:hidden inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20 transition-colors cursor-pointer"
               >
                 <Target size={13} className="text-amber-400" />
                 <span>Try Quick Check</span>
@@ -1097,9 +1103,7 @@ export default function ReelsPage({
   const [postVideoFile, setPostVideoFile] = useState<File | null>(null);
   const [postLiveStatus, setPostLiveStatus] = useState<LiveStatus>("live");
   const [postScheduledAt, setPostScheduledAt] = useState<string>("");
-  const [postSlideText, setPostSlideText] = useState<string>(
-    "State the main shortcut or rule first, then show a fast worked example."
-  );
+  const [postSlideText, setPostSlideText] = useState<string>("");
   const [postQuizPrompt, setPostQuizPrompt] = useState<string>("");
   const [postQuizChoices, setPostQuizChoices] = useState<string[]>(["", "", "", ""]);
   const [postQuizCorrect, setPostQuizCorrect] = useState<number>(0);
@@ -1482,9 +1486,7 @@ export default function ReelsPage({
     setPostVideoFile(null);
     setPostLiveStatus("live");
     setPostScheduledAt("");
-    setPostSlideText(
-      "State the main shortcut or rule first, then show a fast worked example."
-    );
+    setPostSlideText("");
     setPostQuizPrompt("");
     setPostQuizChoices(["", "", "", ""]);
     setPostQuizCorrect(0);
@@ -1507,10 +1509,7 @@ export default function ReelsPage({
     setPostVideoFile(null);
     setPostLiveStatus(reel.liveStatus || "live");
     setPostScheduledAt(toDateTimeLocalInput(reel.scheduledAt));
-    setPostSlideText(
-      reel.lessonSteps?.[0]?.board ||
-        "State the main shortcut or rule first, then show a fast worked example."
-    );
+    setPostSlideText(reel.lessonSteps?.[0]?.board || "");
     setPostQuizPrompt(reel.quizCheck?.prompt || "");
     setPostQuizChoices(
       [0, 1, 2, 3].map((idx) => reel.quizCheck?.choices?.[idx] || "")
@@ -1800,10 +1799,10 @@ export default function ReelsPage({
         {/* Quick Check Tab (scrollable question body, docked bottom action bar) */}
         {companionTab === "quiz" && (
           <div className="relative mt-3 flex flex-1 min-h-0 flex-col">
-            <div className="flex-1 min-h-0 overflow-y-auto pr-1 pb-6 space-y-4">
-              {activeReel.quizCheck ? (
-                <div className="space-y-3 rounded-xl border border-qb-border bg-qb-input p-4">
-                  <div className="flex items-center justify-between gap-2 text-xs font-semibold text-qb-muted">
+            {activeReel.quizCheck ? (
+              <div className="flex-1 min-h-0 overflow-y-auto pr-1 pb-6 space-y-4">
+                <div className="space-y-3.5 pt-1">
+                  <div className="flex items-center justify-between gap-2 border-b border-qb-border pb-2.5 text-xs font-semibold text-qb-muted">
                     <span className="inline-flex items-center gap-1.5 text-qb-accent font-bold">
                       <Target size={14} aria-hidden="true" />
                       Active Recall Check
@@ -1822,7 +1821,7 @@ export default function ReelsPage({
                       const isRight = activeReel.quizCheck?.correct === cIdx;
 
                       let btnStyle =
-                        "border-qb-border bg-qb-surface text-qb-heading hover:border-qb-border-hover";
+                        "border-qb-border bg-qb-input/80 text-qb-heading hover:border-qb-border-hover hover:bg-qb-surface-hover";
                       if (answered) {
                         if (isRight) {
                           btnStyle =
@@ -1831,7 +1830,7 @@ export default function ReelsPage({
                           btnStyle =
                             "border-rose-500/60 bg-rose-500/12 text-rose-300 light:text-rose-800";
                         } else {
-                          btnStyle = "border-qb-border bg-qb-surface text-qb-muted opacity-70";
+                          btnStyle = "border-qb-border bg-qb-input/50 text-qb-muted opacity-70";
                         }
                       }
 
@@ -1862,7 +1861,7 @@ export default function ReelsPage({
                   </div>
 
                   {typeof activeQuizAnswer === "number" && (
-                    <div className="space-y-2 rounded-xl border border-qb-border bg-qb-surface p-3.5 text-xs leading-relaxed text-qb-mid">
+                    <div className="space-y-1.5 rounded-xl border border-qb-border bg-qb-input/75 p-3.5 text-xs leading-relaxed text-qb-mid">
                       <div className="font-bold text-qb-heading">
                         {activeQuizAnswer === activeReel.quizCheck.correct
                           ? "Correct — concept locked in"
@@ -1872,16 +1871,33 @@ export default function ReelsPage({
                     </div>
                   )}
                 </div>
-              ) : (
-                <div className="rounded-xl border border-qb-border bg-qb-input p-5 text-center space-y-2">
-                  <Sparkles size={20} className="mx-auto text-qb-accent" />
-                  <p className="text-sm font-bold text-qb-heading">No Quick Check attached yet</p>
-                  <p className="text-xs text-qb-muted">
-                    Use the Question Bank below to drill items for {getTopicMeta(activeReel.topic).label}.
-                  </p>
+              </div>
+            ) : (
+              <div className="flex flex-1 min-h-0 flex-col items-center justify-center p-6 text-center space-y-2.5">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-qb-border bg-qb-input text-qb-accent">
+                  <Target size={19} aria-hidden="true" />
                 </div>
-              )}
-            </div>
+                <p className="text-sm font-bold text-qb-heading">No Quick Check attached yet</p>
+                <p className="text-xs leading-relaxed text-qb-muted max-w-xs">
+                  Drill {getTopicMeta(activeReel.topic).label} items below or ask a question in the Q&amp;A tab.
+                </p>
+                {Boolean(
+                  !activeReel.isStarter &&
+                    (isAdmin ||
+                      (currentUser?.id && activeReel.userId === currentUser.id) ||
+                      activeReel.userId === "local_user")
+                ) && (
+                  <button
+                    type="button"
+                    onClick={() => openEditComposer(activeReel)}
+                    className="mt-1 inline-flex items-center gap-1.5 rounded-xl border border-qb-border bg-qb-input px-3.5 py-2 text-xs font-bold text-qb-heading hover:border-qb-border-hover hover:bg-qb-surface-hover transition-colors cursor-pointer min-h-[36px]"
+                  >
+                    <Plus size={13} className="text-qb-accent" />
+                    <span>Attach Quick Check</span>
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* Docked Quick Actions with Soft Top Fade */}
             <div className="relative shrink-0 pt-2">
@@ -2247,9 +2263,9 @@ export default function ReelsPage({
         </div>
 
         {/* Mobile Ultra-Compact Single-Row Top Bar */}
-        <div className="flex sm:hidden items-center justify-between gap-2 h-8">
+        <div className="flex sm:hidden items-center justify-between gap-2 h-10">
           <div
-            className="flex items-center gap-3 min-w-0 overflow-x-auto qb-no-scrollbar"
+            className="flex items-center gap-3.5 min-w-0 overflow-x-auto qb-no-scrollbar"
             role="group"
             aria-label="Filter feed type"
           >
@@ -2270,7 +2286,7 @@ export default function ReelsPage({
                     setFeedMode(tab.id);
                     scrollToReelIndex(0, "auto");
                   }}
-                  className={`relative flex h-8 items-center px-0.5 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`relative flex h-10 items-center px-1 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                     active ? "text-qb-heading" : "text-qb-muted hover:text-qb-heading"
                   }`}
                 >
@@ -2293,15 +2309,15 @@ export default function ReelsPage({
               aria-expanded={mobileFiltersOpen}
               aria-label="Search and subject filter"
               title="Search & Filter"
-              className={`relative inline-flex h-7 w-7 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
+              className={`relative inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
                 mobileFiltersOpen || hasActiveSearchOrTopic
                   ? "border-amber-500/60 bg-amber-500/15 text-amber-300 light:text-amber-700"
                   : "border-qb-border bg-qb-input text-qb-muted hover:text-qb-heading"
               }`}
             >
-              {mobileFiltersOpen ? <X size={14} /> : <Search size={14} />}
+              {mobileFiltersOpen ? <X size={15} /> : <Search size={15} />}
               {hasActiveSearchOrTopic && !mobileFiltersOpen && (
-                <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-amber-400" />
+                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-amber-400" />
               )}
             </button>
 
@@ -2311,9 +2327,9 @@ export default function ReelsPage({
                 setMobileFiltersOpen(false);
                 openCreateComposer();
               }}
-              className="inline-flex h-7 items-center justify-center gap-1 rounded-lg bg-amber-500 px-2.5 text-[11px] font-bold text-[#070c18] hover:bg-amber-400 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex h-9 items-center justify-center gap-1 rounded-xl bg-amber-500 px-3 text-xs font-bold text-[#070c18] hover:bg-amber-400 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              <Plus size={13} />
+              <Plus size={14} />
               <span>Post</span>
             </button>
           </div>
@@ -2384,85 +2400,127 @@ export default function ReelsPage({
       {/* Main Theater + Right Controls & Companion Grid */}
       <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-stretch">
         {/* Left: Full-Height Vertical Reels Stage (or Loading / Empty State) */}
-        <div className="lg:col-span-6 flex h-full min-h-0 justify-center">
+        <div className="lg:col-span-6 flex h-full min-h-0 items-center justify-center gap-3">
           {loading ? (
             <div className="h-full w-full max-w-[440px] lg:max-w-[450px] animate-pulse rounded-2xl border border-qb-border bg-qb-surface" />
           ) : filteredReels.length === 0 ? (
             <div className="h-full w-full max-w-[440px] lg:max-w-[450px] flex flex-col items-center justify-center rounded-2xl border border-qb-border bg-qb-surface p-8 text-center space-y-3">
-              <Clapperboard size={28} className="mx-auto text-qb-accent" />
-              <h2 className="text-lg font-bold text-qb-heading">No matching clips or live sessions</h2>
-              <p className="text-xs sm:text-sm text-qb-muted max-w-sm mx-auto">
-                Try switching back to All or post a review video / YouTube Live coaching link.
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-qb-border bg-qb-input text-qb-accent">
+                <Clapperboard size={24} aria-hidden="true" />
+              </div>
+              <h2 className="text-lg font-bold text-qb-heading">
+                {reels.length === 0 ? "No study clips posted yet" : "No matching clips or live sessions"}
+              </h2>
+              <p className="text-xs sm:text-sm text-qb-muted max-w-sm mx-auto leading-relaxed">
+                {reels.length === 0
+                  ? "Share a quick solution walkthrough, upload an .mp4 review clip, or link a YouTube Live session."
+                  : "Try switching back to All or clearing your subject and keyword filters."}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFeedMode("all");
-                    setTopicFilter("all");
-                    setSearch("");
-                    scrollToReelIndex(0, "auto");
-                  }}
-                  className="rounded-xl border border-qb-border bg-qb-input px-4 py-2 text-xs font-bold text-qb-heading hover:bg-qb-surface-hover cursor-pointer"
-                >
-                  Reset Filters
-                </button>
+                {reels.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFeedMode("all");
+                      setTopicFilter("all");
+                      setSearch("");
+                      scrollToReelIndex(0, "auto");
+                    }}
+                    className="rounded-xl border border-qb-border bg-qb-input px-4 py-2 text-xs font-bold text-qb-heading hover:bg-qb-surface-hover cursor-pointer min-h-[38px]"
+                  >
+                    Reset Filters
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={openCreateComposer}
-                  className="rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-[#070c18] hover:bg-amber-400 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-[#070c18] hover:bg-amber-400 cursor-pointer min-h-[38px]"
                 >
-                  Post Clip / Go Live
+                  <Plus size={14} />
+                  <span>Post Clip / Go Live</span>
                 </button>
               </div>
             </div>
           ) : (
-            <div
-              ref={feedScrollRef}
-              onScroll={handleFeedScroll}
-              aria-label="Vertical study reels feed"
-              className="qb-reels-snap-feed h-full w-full max-w-[440px] lg:max-w-[450px] min-h-0 overflow-y-auto overscroll-y-contain rounded-2xl"
-            >
-              {filteredReels.map((reel, idx) => (
+            <>
+              <div
+                ref={feedScrollRef}
+                onScroll={handleFeedScroll}
+                aria-label="Vertical study reels feed"
+                className="qb-reels-snap-feed h-full w-full max-w-[440px] lg:max-w-[450px] min-h-0 overflow-y-auto overscroll-y-contain rounded-2xl"
+              >
+                {filteredReels.map((reel, idx) => (
+                  <div
+                    key={reel.id}
+                    className="h-full w-full shrink-0 snap-start snap-always"
+                  >
+                    <ReelStageCard
+                      reel={reel}
+                      isActive={idx === activeIndex}
+                      shouldMountMedia={Math.abs(idx - activeIndex) <= 1}
+                      isMuted={isMuted}
+                      playbackRate={playbackRate}
+                      liked={likedIds.has(reel.id)}
+                      bookmarked={bookmarkedIds.has(reel.id)}
+                      reminded={reminderIds.has(reel.id)}
+                      commentCount={(commentsByReel[reel.id] || []).length}
+                      copiedId={copiedId}
+                      canManage={Boolean(
+                        !reel.isStarter &&
+                          (isAdmin ||
+                            (currentUser?.id && reel.userId === currentUser.id) ||
+                            reel.userId === "local_user")
+                      )}
+                      liteMode={liteMode}
+                      onToggleMute={() => setIsMuted((m) => !m)}
+                      onCycleRate={() =>
+                        setPlaybackRate((r) => (r === 1 ? 1.25 : r === 1.25 ? 1.5 : 1))
+                      }
+                      onToggleLike={() => handleToggleLike(reel.id)}
+                      onToggleBookmark={() => handleToggleBookmark(reel.id)}
+                      onToggleReminder={() => handleToggleReminder(reel.id)}
+                      onShare={() => handleShareReel(reel)}
+                      onOpenCompanion={(tab) => {
+                        setCompanionTab(tab);
+                        setMobileSheetOpen(true);
+                      }}
+                      onMoreOptions={() => setActionMenuReel(reel)}
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {filteredReels.length > 1 && (
                 <div
-                  key={reel.id}
-                  className="h-full w-full shrink-0 snap-start snap-always"
+                  className="hidden lg:flex flex-col items-center gap-2 shrink-0"
+                  aria-label="Clip navigation"
                 >
-                  <ReelStageCard
-                    reel={reel}
-                    isActive={idx === activeIndex}
-                    shouldMountMedia={Math.abs(idx - activeIndex) <= 1}
-                    isMuted={isMuted}
-                    playbackRate={playbackRate}
-                    liked={likedIds.has(reel.id)}
-                    bookmarked={bookmarkedIds.has(reel.id)}
-                    reminded={reminderIds.has(reel.id)}
-                    commentCount={(commentsByReel[reel.id] || []).length}
-                    copiedId={copiedId}
-                    canManage={
-                      !reel.isStarter &&
-                      (isAdmin ||
-                        (currentUser?.id && reel.userId === currentUser.id) ||
-                        reel.userId === "local_user")
-                    }
-                    liteMode={liteMode}
-                    onToggleMute={() => setIsMuted((m) => !m)}
-                    onCycleRate={() =>
-                      setPlaybackRate((r) => (r === 1 ? 1.25 : r === 1.25 ? 1.5 : 1))
-                    }
-                    onToggleLike={() => handleToggleLike(reel.id)}
-                    onToggleBookmark={() => handleToggleBookmark(reel.id)}
-                    onToggleReminder={() => handleToggleReminder(reel.id)}
-                    onShare={() => handleShareReel(reel)}
-                    onOpenCompanion={(tab) => {
-                      setCompanionTab(tab);
-                      setMobileSheetOpen(true);
-                    }}
-                    onMoreOptions={() => setActionMenuReel(reel)}
-                  />
+                  <button
+                    type="button"
+                    onClick={goPrev}
+                    disabled={activeIndex === 0}
+                    aria-label="Previous clip"
+                    title="Previous clip (Up arrow / K)"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-qb-border bg-qb-surface text-qb-heading hover:border-qb-border-hover hover:bg-qb-surface-hover disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  >
+                    <ChevronUp size={17} />
+                  </button>
+                  <span className="text-[11px] font-bold text-qb-muted tabular-nums">
+                    {activeIndex + 1}/{filteredReels.length}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={goNext}
+                    disabled={activeIndex >= filteredReels.length - 1}
+                    aria-label="Next clip"
+                    title="Next clip (Down arrow / J)"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-qb-border bg-qb-surface text-qb-heading hover:border-qb-border-hover hover:bg-qb-surface-hover disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  >
+                    <ChevronDown size={17} />
+                  </button>
                 </div>
-              ))}
-            </div>
+              )}
+            </>
           )}
         </div>
 
@@ -2508,11 +2566,17 @@ export default function ReelsPage({
             {loading ? (
               <div className="h-full w-full animate-pulse rounded-xl bg-qb-input/60" />
             ) : filteredReels.length === 0 ? (
-              <div className="flex flex-1 flex-col items-center justify-center text-center px-6 space-y-2">
-                <Sparkles size={20} className="text-qb-accent" />
-                <p className="text-sm font-bold text-qb-heading">No active clip selected</p>
-                <p className="text-xs text-qb-muted max-w-xs">
-                  Reset your filters or post a new clip to access Quick Check, Q&A, and Queue here.
+              <div className="flex flex-1 flex-col items-center justify-center text-center px-6 space-y-2.5">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-qb-border bg-qb-input text-qb-accent">
+                  <Clapperboard size={19} aria-hidden="true" />
+                </div>
+                <p className="text-sm font-bold text-qb-heading">
+                  {reels.length === 0 ? "Study Companion" : "No active clip selected"}
+                </p>
+                <p className="text-xs leading-relaxed text-qb-muted max-w-xs">
+                  {reels.length === 0
+                    ? "Once a clip or live review session is posted, its Quick Check, Q&A thread, and queue will appear here."
+                    : "Reset your filters or post a new clip to access Quick Check, Q&A, and Queue here."}
                 </p>
               </div>
             ) : (
@@ -2807,7 +2871,8 @@ export default function ReelsPage({
                             rows={2}
                             value={postSlideText}
                             onChange={(e) => setPostSlideText(e.target.value)}
-                            className="w-full rounded-xl border border-qb-border bg-qb-input px-3 py-2 text-xs text-qb-heading focus:border-amber-500/60 focus:outline-none"
+                            placeholder="State the main shortcut or rule first, then show a fast worked example."
+                            className="w-full rounded-xl border border-qb-border bg-qb-input px-3 py-2 text-xs text-qb-heading placeholder:text-qb-muted focus:border-amber-500/60 focus:outline-none"
                           />
                         </div>
                       )}
@@ -2879,7 +2944,7 @@ export default function ReelsPage({
                           <Target size={14} className="text-qb-accent shrink-0" />
                           <span>Optional Quick Check</span>
                         </div>
-                        <span className="text-[11px] font-medium text-qb-muted">Recommended</span>
+                        <span className="text-[11px] font-medium text-qb-muted">A–D recall</span>
                       </div>
                       <input
                         type="text"

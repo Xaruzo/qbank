@@ -4,8 +4,39 @@ import {
   parseVideoSource,
   formatReelDuration,
   filterStudyReels,
+  type ReelFilterable,
 } from "../src/utils/reelMedia";
-import { STARTER_STUDY_REELS } from "../src/models/studyReelsModel";
+
+const SAMPLE_REELS: ReelFilterable[] = [
+  {
+    id: "reel-analogy-1",
+    kind: "short",
+    topic: "analytical",
+    title: "Word Analogy: Country to Continent",
+    description: "Spot the scale bridge before checking choices.",
+    label: "Word Analogy",
+    creatorName: "Instructor",
+    lessonSteps: [{ heading: "Pair Bridge", board: "Zimbabwe : Africa :: Philippines : Asia" }],
+  },
+  {
+    id: "reel-live-1",
+    kind: "live",
+    topic: "numerical",
+    title: "Live Ratio Walkthrough",
+    description: "Timed practice stream.",
+    label: "Live Coaching",
+    creatorName: "Instructor",
+  },
+  {
+    id: "reel-num-1",
+    kind: "short",
+    topic: "numerical",
+    title: "15% Mental Split",
+    description: "10% plus half of 10%.",
+    label: "Percentage",
+    creatorName: "Instructor",
+  },
+];
 
 describe("reelMedia utilities", () => {
   it("parses YouTube watch, shorts, live, and youtu.be URLs into nocookie embed URLs", () => {
@@ -61,8 +92,8 @@ describe("reelMedia utilities", () => {
     expect(formatReelDuration(95)).toBe("1:35");
   });
 
-  it("filters starter study reels by feed mode, topic, saved ids, and search", () => {
-    const liveOnly = filterStudyReels(STARTER_STUDY_REELS, {
+  it("filters study reels by feed mode, topic, saved ids, and search", () => {
+    const liveOnly = filterStudyReels(SAMPLE_REELS, {
       feedMode: "live",
       topicFilter: "all",
       search: "",
@@ -70,20 +101,20 @@ describe("reelMedia utilities", () => {
     expect(liveOnly.length).toBeGreaterThan(0);
     expect(liveOnly.every((r) => r.kind === "live")).toBe(true);
 
-    const analyticalShorts = filterStudyReels(STARTER_STUDY_REELS, {
+    const analyticalShorts = filterStudyReels(SAMPLE_REELS, {
       feedMode: "shorts",
       topicFilter: "analytical",
       search: "zimbabwe",
     });
     expect(analyticalShorts.length).toBe(1);
-    expect(analyticalShorts[0].id).toBe("reel-analogy-country-continent");
+    expect(analyticalShorts[0].id).toBe("reel-analogy-1");
 
-    const saved = filterStudyReels(STARTER_STUDY_REELS, {
+    const saved = filterStudyReels(SAMPLE_REELS, {
       feedMode: "saved",
       topicFilter: "all",
       search: "",
-      savedIds: new Set(["reel-numerical-percent-split"]),
+      savedIds: new Set(["reel-num-1"]),
     });
-    expect(saved.map((r) => r.id)).toEqual(["reel-numerical-percent-split"]);
+    expect(saved.map((r) => r.id)).toEqual(["reel-num-1"]);
   });
 });
