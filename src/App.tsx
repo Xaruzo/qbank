@@ -1232,7 +1232,9 @@ export default function App() {
                   ? " qb-main-inner-detail"
                   : view === "reels"
                   ? " qb-main-inner-reels"
-                  : view === "settings" || view === "my-questions"
+                  : view === "my-questions"
+                  ? " qb-main-inner-my-questions"
+                  : view === "settings"
                   ? " qb-main-inner-settings"
                   : ""
               }`}

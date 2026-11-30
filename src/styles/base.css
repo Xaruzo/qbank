@@ -170,35 +170,29 @@
   }
 }
 
-/* Question Detail & Mock Exam card scrollbars match the Landing Page card scrollbar */
-.qb-det-card-scroll,
-.qb-exam-card-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(245, 166, 35, 0.58) #1a2842;
-}
-
-.light .qb-det-card-scroll,
-.light .qb-exam-card-scroll {
-  scrollbar-color: rgba(15, 23, 42, 0.45) #cbd5e1;
-}
-
-/* Standard CSS Scrollbars (Chrome 121+ & Firefox) — matches Landing Page */
-.qb {
-  scrollbar-color: rgba(245, 166, 35, 0.58) #1a2842;
-}
-
-.qb.light {
-  scrollbar-color: rgba(15, 23, 42, 0.45) #cbd5e1;
-}
-
-.qb .overflow-y-auto {
-  scrollbar-width: thin;
-}
-
+/* Firefox-only standard CSS scrollbars (Chromium uses custom ::-webkit-scrollbar without native arrow buttons) */
 @supports (-moz-appearance: none) {
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+  }
+  .qb-det-card-scroll,
+  .qb-exam-card-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(245, 166, 35, 0.58) #1a2842;
+  }
+  .light .qb-det-card-scroll,
+  .light .qb-exam-card-scroll {
+    scrollbar-color: rgba(15, 23, 42, 0.45) #cbd5e1;
+  }
+  .qb {
+    scrollbar-color: rgba(245, 166, 35, 0.58) #1a2842;
+  }
+  .qb.light {
+    scrollbar-color: rgba(15, 23, 42, 0.45) #cbd5e1;
+  }
+  .qb .overflow-y-auto {
+    scrollbar-width: thin;
   }
   .qb-side-inner,
   .qb-side-drawer {

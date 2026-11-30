@@ -2683,7 +2683,7 @@ body.light .qb-timer-icon {
    when the left sidebar is expanded.
    ══════════════════════════════════════════════════════════════════════════ */
 @media (min-width: 601px) and (max-width: 1099px) {
-  .qb-main-inner:not(.qb-main-inner-detail):not(.qb-main-inner-editor):not(.qb-main-inner-notes):not(.qb-main-inner-exam):not(.qb-main-inner-reels):not(.qb-main-inner-settings) {
+  .qb-main-inner:not(.qb-main-inner-detail):not(.qb-main-inner-editor):not(.qb-main-inner-notes):not(.qb-main-inner-exam):not(.qb-main-inner-reels):not(.qb-main-inner-settings):not(.qb-main-inner-my-questions) {
     padding: 20px 20px 28px;
     padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
   }
@@ -2705,7 +2705,7 @@ body.light .qb-timer-icon {
 }
 
 @media (max-width: 639px) {
-  .qb-main-inner:not(.qb-main-inner-detail):not(.qb-main-inner-editor):not(.qb-main-inner-notes):not(.qb-main-inner-exam):not(.qb-main-inner-reels):not(.qb-main-inner-settings),
+  .qb-main-inner:not(.qb-main-inner-detail):not(.qb-main-inner-editor):not(.qb-main-inner-notes):not(.qb-main-inner-exam):not(.qb-main-inner-reels):not(.qb-main-inner-settings):not(.qb-main-inner-my-questions),
   .qb-main-inner.qb-main-inner-exam {
     width: 100%;
     max-width: none;

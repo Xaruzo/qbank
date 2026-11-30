@@ -242,17 +242,30 @@
   overflow-y: auto;
   overflow-x: hidden;
   scrollbar-gutter: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+
+@supports (-moz-appearance: none) {
+  .qb-roster-list-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb) transparent;
+  }
 }
 
 .qb-roster-list-scroll::-webkit-scrollbar {
-  width: 8px;
-  background: var(--scroll-track);
+  width: 6px;
+  background: transparent;
 }
 
 .qb-roster-list-scroll::-webkit-scrollbar-track {
-  background: var(--scroll-track);
+  background: transparent;
+}
+
+.qb-roster-list-scroll::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
 .qb-roster-list-scroll::-webkit-scrollbar-thumb {

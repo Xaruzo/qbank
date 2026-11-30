@@ -1222,31 +1222,30 @@ export function MyQuestionsView({
   };
 
   return (
-    <div className="@container flex min-h-full w-full flex-col gap-5 px-3 pt-4 pb-22 text-qb-text sm:p-6 sm:pb-10 @xl:gap-6">
+    <div className="@container flex min-h-full w-full flex-col gap-3.5 px-3 pt-4 pb-22 text-qb-text sm:px-6 sm:pt-5 sm:pb-10">
       {/* Header */}
-      <header className="flex flex-col gap-4 border-b border-qb-border pb-5 @2xl:flex-row @2xl:items-center @2xl:justify-between">
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="flex items-center gap-3">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/12 text-amber-400 light:border-amber-300 light:bg-amber-50 light:text-amber-700">
-              <BookOpen size={20} />
+      <header className="flex flex-col gap-3 border-b border-qb-border pb-3.5 @2xl:flex-row @2xl:items-center @2xl:justify-between">
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-500/30 bg-amber-500/12 text-amber-400 light:border-amber-300 light:bg-amber-50 light:text-amber-700">
+              <BookOpen size={18} />
             </span>
-            <h1 className="text-balance text-xl font-extrabold tracking-tight text-qb-heading @md:text-2xl">
+            <h1 className="text-balance text-lg font-extrabold tracking-tight text-qb-heading @md:text-xl">
               My Personal Question Bank
             </h1>
           </div>
-          <p className="max-w-2xl text-[13.5px] leading-relaxed text-qb-mid">
-            Create private review questions, bundle them into timed Mini Mock Exams, and share
-            them with other reviewers.
+          <p className="max-w-2xl text-xs leading-relaxed text-qb-mid @md:text-[13px]">
+            Create private review questions, bundle them into Mini Mocks, and share with reviewers.
           </p>
         </div>
 
-        <div className="grid shrink-0 grid-cols-2 gap-2.5 @md:flex @md:items-center">
+        <div className="grid shrink-0 grid-cols-2 gap-2 @md:flex @md:items-center">
           <button
             type="button"
             onClick={onNavigateHome}
-            className="inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-qb-border bg-qb-surface px-4 text-sm font-semibold text-qb-heading transition-colors hover:border-qb-border-hover hover:bg-qb-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500"
+            className="inline-flex min-h-[38px] cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-qb-border bg-qb-surface px-3.5 text-xs font-semibold text-qb-heading transition-colors hover:border-qb-border-hover hover:bg-qb-surface-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500 @md:text-[13px]"
           >
-            <ArrowLeft size={16} />
+            <ArrowLeft size={15} />
             <span>Back to Bank</span>
           </button>
           <button
@@ -1255,9 +1254,9 @@ export function MyQuestionsView({
               resetCreator();
               setActiveTab("create");
             }}
-            className="inline-flex min-h-[42px] cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-amber-400/40 bg-amber-500 px-4 text-sm font-bold text-slate-950 shadow-sm transition-colors hover:bg-amber-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 light:border-amber-700 light:bg-amber-600 light:text-white light:hover:bg-amber-700"
+            className="inline-flex min-h-[38px] cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-amber-400/40 bg-amber-500 px-3.5 text-xs font-bold text-slate-950 shadow-sm transition-colors hover:bg-amber-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 @md:text-[13px] light:border-amber-700 light:bg-amber-600 light:text-white light:hover:bg-amber-700"
           >
-            <Plus size={16} />
+            <Plus size={15} />
             <span>New Question</span>
           </button>
         </div>
@@ -1267,7 +1266,7 @@ export function MyQuestionsView({
       {successMsg && (
         <div
           role="status"
-          className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/12 px-4 py-3 text-sm font-medium text-emerald-300 light:border-emerald-200 light:bg-emerald-50 light:text-emerald-800"
+          className="shrink-0 flex items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/12 px-4 py-3 text-sm font-medium text-emerald-300 light:border-emerald-200 light:bg-emerald-50 light:text-emerald-800"
         >
           <div className="flex min-w-0 items-center gap-2.5">
             <CheckCircle2 size={18} className="shrink-0" />
@@ -1287,7 +1286,7 @@ export function MyQuestionsView({
       {errorMsg && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 rounded-xl border border-rose-500/35 bg-rose-500/12 px-4 py-3 text-sm font-medium text-rose-200 light:border-rose-200 light:bg-rose-50 light:text-rose-800"
+          className="shrink-0 flex items-center justify-between gap-3 rounded-xl border border-rose-500/35 bg-rose-500/12 px-4 py-3 text-sm font-medium text-rose-200 light:border-rose-200 light:bg-rose-50 light:text-rose-800"
         >
           <div className="flex min-w-0 items-center gap-2.5">
             <AlertCircle size={18} className="shrink-0" />
@@ -1305,7 +1304,7 @@ export function MyQuestionsView({
       )}
 
       {/* Workspace Navigation & Separate Search/Filter Toolbar (never squishes search input) */}
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2.5">
         <div
           ref={tablistRef}
           role="tablist"
@@ -1843,17 +1842,17 @@ export function MyQuestionsView({
                             <button
                               type="button"
                               onClick={() => setExpandedVisualUrl(cardVisualUrl)}
-                              className="group mt-3 flex w-full cursor-pointer flex-col items-center gap-2 rounded-xl border border-qb-border bg-qb-surface p-2.5 transition-colors hover:border-amber-500/45"
-                              title="Click to inspect full-size visual solution"
+                              className="qb-sol-media-box group mt-3 flex w-full cursor-pointer flex-col items-center gap-2 text-left"
+                              title="Click diagram to expand & zoom"
                             >
                               <img
                                 src={cardVisualUrl}
                                 alt="Solution diagram or uploaded illustration"
-                                className="max-h-56 w-full rounded-lg bg-white object-contain"
+                                className="block h-auto max-h-[540px] w-auto max-w-full rounded-lg"
                               />
-                              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-qb-muted transition-colors group-hover:text-amber-400 light:group-hover:text-amber-700">
-                                <Maximize2 size={12} />
-                                <span>Click to expand visual</span>
+                              <span className="qb-expand-hint inline-flex items-center justify-center gap-1.5">
+                                <Search size={13} />
+                                <span>Click diagram to expand &amp; zoom</span>
                               </span>
                             </button>
                           )}
@@ -3091,6 +3090,7 @@ export function MyQuestionsView({
                           src={form.solutionUpload}
                           alt="Uploaded solution illustration"
                           onClick={() => setExpandedVisualUrl(form.solutionUpload)}
+                          className="mx-auto block h-auto max-h-[460px] w-auto max-w-full"
                           style={{ cursor: "zoom-in" }}
                         />
                         <button

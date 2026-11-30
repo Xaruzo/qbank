@@ -516,35 +516,36 @@
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
   scrollbar-gutter: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(245, 166, 35, 0.58) #1a2842;
   padding: 0;
   min-height: 0;
 }
 
-.qb.light .qb-main {
-  scrollbar-color: rgba(15, 23, 42, 0.45) #cbd5e1;
+@supports (-moz-appearance: none) {
+  .qb-main {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(245, 166, 35, 0.58) transparent;
+  }
+
+  .qb.light .qb-main {
+    scrollbar-color: rgba(15, 23, 42, 0.45) transparent;
+  }
 }
 
 .qb-main::-webkit-scrollbar {
-  width: 10px;
-  background: #1a2842;
+  width: 8px;
+  background: transparent;
 }
 
 .qb-main::-webkit-scrollbar-track {
-  background: #1a2842 !important;
-  background-color: #1a2842 !important;
-  border-left: 1px solid rgba(245, 166, 35, 0.24);
+  background: transparent !important;
 }
 
 .qb.light .qb-main::-webkit-scrollbar {
-  background: #cbd5e1;
+  background: transparent;
 }
 
 .qb.light .qb-main::-webkit-scrollbar-track {
-  background: #cbd5e1 !important;
-  background-color: #cbd5e1 !important;
-  border-left: 1px solid rgba(15, 23, 42, 0.16);
+  background: transparent !important;
 }
 
 .qb-main::-webkit-scrollbar-thumb {
@@ -630,6 +631,7 @@
 
 .qb-main-inner.qb-main-inner-mock-attempt { max-width:1180px; }
 .qb-main-inner.qb-main-inner-settings { max-width:none; margin:0; padding:0; padding-bottom:0; min-height:100%; }
+.qb-main-inner.qb-main-inner-my-questions { max-width:1180px; width:100%; margin:0 auto; padding:0; min-height:100%; }
 
 .qb-loading-text { font-family:'Fira Mono',monospace; font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--text-faint); }
 
