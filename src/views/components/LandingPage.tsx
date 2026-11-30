@@ -362,7 +362,7 @@ export default function LandingPage({
             <div className="qb-landing-desk-head">
               <div className="qb-landing-desk-meta">
                 <span className="qb-desk-tag">CSC FORM NO. 100-A</span>
-                <span aria-hidden="true" className="qb-desk-sep">·</span>
+                <span aria-hidden="true" className="qb-desk-sep qb-desk-sep-booklet">·</span>
                 <span className="qb-desk-booklet">TEST BOOKLET NO: 2026-CSE</span>
                 <span aria-hidden="true" className="qb-desk-sep">·</span>
                 <span className="qb-desk-category" title={currentPreview.label}>
@@ -409,7 +409,8 @@ export default function LandingPage({
                 onClick={() => setActiveTab("booklet")}
               >
                 <FileCheck2 size={14} />
-                <span>Question Booklet & OMR Bubbles</span>
+                <span className="qb-desk-tab-label-full">Question Booklet &amp; OMR Bubbles</span>
+                <span className="qb-desk-tab-label-short">Booklet &amp; OMR</span>
               </button>
               <button
                 type="button"
@@ -417,7 +418,8 @@ export default function LandingPage({
                 onClick={() => setActiveTab("scratchpad")}
               >
                 <Edit3 size={14} />
-                <span>Handwritten Scratchpad (No-Calc Work)</span>
+                <span className="qb-desk-tab-label-full">Handwritten Scratchpad (No-Calc Work)</span>
+                <span className="qb-desk-tab-label-short">Scratchpad</span>
               </button>
             </div>
 

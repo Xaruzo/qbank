@@ -406,6 +406,7 @@ export default function AppleHeroCanvas({
       });
     }
     scene.add(spriteGroup);
+    spriteGroup.visible = width >= 768;
 
     // ─────────────────────────────────────────────────────────────────────────────
     // 4. INTERACTION & SCROLL SMOOTHING
@@ -446,6 +447,7 @@ export default function AppleHeroCanvas({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      spriteGroup.visible = w >= 768;
     };
     window.addEventListener("resize", handleResize);
 
